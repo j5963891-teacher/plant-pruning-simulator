@@ -2281,7 +2281,7 @@
                     saveLocalGallery();
                 } catch (err) {
                     console.warn('Padlet 自動分享失敗:', err);
-                    showToast('⚠️ 成果已保存在本機，但 Padlet 發文失敗。請確認教師雲端連線與 Apps Script 設定後重試。');
+                    showToast('⚠️ 成果已保存在本機，但 Padlet 發文失敗。' + String(err?.message || '未知錯誤').slice(0, 220));
                     return;
                 }
             } else if (serverAvailable) {
