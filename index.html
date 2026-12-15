@@ -1,0 +1,3108 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>植物整枝修剪互動模擬實驗室 | 植物診療師教學系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #f6f4ef;
+            color: #2c352d;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        input, textarea, select {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #eae6dc; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #b5b0a1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #8e897a; }
+
+        .tool-btn.active {
+            background-color: #2d5a27;
+            color: #ffffff;
+            border-color: #1e3f1a;
+            box-shadow: 0 4px 12px rgba(45, 90, 39, 0.25);
+        }
+        .cursor-heading { cursor: crosshair; }
+        .cursor-thinning { cursor: cell; }
+        .cursor-bending { cursor: grab; }
+        .cursor-bending:active { cursor: grabbing; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 頂部導覽與模式選擇區 -->
+    <header class="bg-[#233d28] text-white shadow-md z-20">
+        <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+            <!-- 品牌標題 -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-[#4a7c44] flex items-center justify-center shadow-inner border border-[#6ca365] shrink-0">
+                    <svg class="w-6 h-6 text-[#e8f5e9]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-wide flex flex-wrap items-center gap-2">
+                        植物整枝修剪互動模擬實驗室
+                        <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-[#3b6342] text-[#c8e6c9] border border-[#568a5f]">植物診療師教學版</span>
+                    </h1>
+                    <p class="text-xs text-[#b7d3bc]">探索頂芽優勢（Apical Dominance）、生長素調控、樹型育成與班級作品同畫面評比</p>
+                </div>
+            </div>
+
+            <!-- 右側控制列：模式切換 + 分享/教師牆 -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- 整枝系統切換與樹型選單 -->
+                <div class="flex flex-wrap items-center gap-2 bg-[#1a2e1e] p-1.5 rounded-xl border border-[#34543a]">
+                    <div class="flex rounded-lg bg-[#122115] p-0.5">
+                        <button id="tab-natural" onclick="switchCategory('natural')" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all bg-[#4a7c44] text-white shadow">
+                            🌿 自然形整枝
+                        </button>
+                        <button id="tab-artificial" onclick="switchCategory('artificial')" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all text-[#a3c2a8] hover:text-white">
+                            🏗️ 人工形整枝
+                        </button>
+                    </div>
+                    <select id="shape-selector" onchange="selectTrainingShape(this.value)" class="bg-[#2c4a32] text-white text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg border border-[#4a7c44] focus:outline-none focus:ring-2 focus:ring-[#81c784]"></select>
+                </div>
+
+                <!-- 學生上傳與教師同畫面檢視牆按鈕 -->
+                <div class="flex items-center gap-2">
+                    <button onclick="openShareModal()" class="px-3.5 py-2 rounded-xl bg-[#ef6c00] hover:bg-[#e65100] text-white text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5">
+                        <span>📤</span>
+                        <span>上傳／分享成果</span>
+                    </button>
+                    <button id="btn-toggle-gallery" onclick="toggleGalleryView()" class="px-3.5 py-2 rounded-xl bg-[#f3ebd9] hover:bg-[#ebe0c8] text-[#233d28] text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5 border border-[#d6c7a5]">
+                        <span>👨‍🏫</span>
+                        <span>大家成果牆</span>
+                        <span id="gallery-count-badge" class="px-1.5 py-0.5 text-[11px] rounded-full bg-[#2d5a27] text-white font-bold">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- 視圖 1：互動模擬主工作區                    -->
+    <!-- ========================================== -->
+    <main id="simulator-view" class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- 左側工具箱與修剪手法 (3欄) -->
+        <section class="lg:col-span-3 flex flex-col gap-3">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#e2ddd0]">
+                <h2 class="text-sm font-bold text-[#2c352d] uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-[#4a7c44]"></span>
+                    修剪與整枝工具箱
+                </h2>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2.5">
+                    <!-- 工具 1：剪定鋏 (短截) -->
+                    <button id="tool-heading" onclick="selectTool('heading')" class="tool-btn active flex items-start gap-3 p-3 rounded-xl border border-[#dcd6c8] bg-[#faf8f5] hover:bg-[#f0ede6] transition-all text-left">
+                        <div class="p-2 rounded-lg bg-[#e8f5e9] text-[#2e7d32] shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="font-bold text-sm">剪定鋏（短截）</div>
+                            <div class="text-xs opacity-80 mt-0.5 leading-relaxed">剪除枝條先端。打破頂芽優勢，促使剪口下方側芽萌發新枝。</div>
+                        </div>
+                    </button>
+
+                    <!-- 工具 2：疏枝剪/鋸子 (疏刪) -->
+                    <button id="tool-thinning" onclick="selectTool('thinning')" class="tool-btn flex items-start gap-3 p-3 rounded-xl border border-[#dcd6c8] bg-[#faf8f5] hover:bg-[#f0ede6] transition-all text-left">
+                        <div class="p-2 rounded-lg bg-[#fff3e0] text-[#ef6c00] shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="font-bold text-sm">疏枝剪 / 鋸子（疏刪）</div>
+                            <div class="text-xs opacity-80 mt-0.5 leading-relaxed">從基部徹底移除整根枝條（弱枝、內向枝或開心形中央主幹），提升透光通風。</div>
+                        </div>
+                    </button>
+
+                    <!-- 工具 3：誘引與角度調整器 -->
+                    <button id="tool-bending" onclick="selectTool('bending')" class="tool-btn flex items-start gap-3 p-3 rounded-xl border border-[#dcd6c8] bg-[#faf8f5] hover:bg-[#f0ede6] transition-all text-left">
+                        <div class="p-2 rounded-lg bg-[#e3f2fd] text-[#1565c0] shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="font-bold text-sm">誘引與角度調整器</div>
+                            <div class="text-xs opacity-80 mt-0.5 leading-relaxed">按住枝條左右拖曳，調整分枝角度（如 45°、30°）或水平牽引上架。</div>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- 輔助操作按鈕：復原與重置 -->
+                <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-[#ebe6da]">
+                    <button onclick="undoAction()" id="btn-undo" disabled class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#f2efe9] hover:bg-[#e5e0d5] text-[#4a463d] text-xs font-semibold transition disabled:opacity-40">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg>
+                        復原 (Undo)
+                    </button>
+                    <button onclick="resetPlant()" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#fdecea] hover:bg-[#fadbd8] text-[#b71c1c] text-xs font-semibold transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        重置植株
+                    </button>
+                </div>
+            </div>
+
+            <!-- 生理學小百科卡片 -->
+            <div class="bg-[#eef4ed] rounded-2xl p-4 border border-[#cde0cb] text-xs text-[#2b4429] space-y-2">
+                <div class="font-bold flex items-center gap-1.5 text-sm text-[#1e3a1c]">
+                    <span>🧬</span> 植物荷爾蒙生理機制
+                </div>
+                <p class="leading-relaxed">
+                    <strong>頂芽優勢：</strong>頂芽合成的<strong>生長素（Auxin）</strong>向下運輸，抑制側芽萌發。使用「短截」剪除頂芽後，<strong>細胞分裂素（Cytokinin）</strong>比例上升，促使剪口下方側芽抽出新枝。
+                </p>
+                <p class="leading-relaxed">
+                    <strong>開張角度效應：</strong>透過「誘引」加大枝條角度（如 45°），可減緩頂端生長勢，促進花芽分化與樹冠內部通風採光。
+                </p>
+            </div>
+        </section>
+
+        <!-- 中央互動畫布 (6欄) -->
+        <section class="lg:col-span-6 flex flex-col bg-white rounded-2xl shadow-sm border border-[#e2ddd0] overflow-hidden">
+            <!-- 畫布頂部狀態列 -->
+            <div class="px-4 py-2.5 bg-[#faf8f4] border-b border-[#ebe6da] flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="badge-year" class="px-2.5 py-1 rounded-lg bg-[#2d5a27] text-white text-xs font-bold shadow-sm">第 1 年（幼苗定幹期）</span>
+                    <span id="badge-crop" class="px-2.5 py-1 rounded-lg bg-[#f3ebd9] text-[#6d4c1d] text-xs font-semibold border border-[#e3d4b4]">適用：桃、梅、李、杏</span>
+                </div>
+
+                <!-- 教學輔助線開關 -->
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-[#4a463d]">
+                    <input type="checkbox" id="toggle-guides" checked onchange="drawScene()" class="rounded text-[#2d5a27] focus:ring-0 w-4 h-4">
+                    <span>顯示教學輔助線（60cm基準線 / 樹冠輪廓）</span>
+                </label>
+            </div>
+
+            <!-- 畫布容器 -->
+            <div id="canvas-wrapper" class="relative flex-1 min-h-[420px] sm:min-h-[500px] bg-gradient-to-b from-[#fdfcf9] to-[#f4f0e6]">
+                <canvas id="plantCanvas" class="w-full h-full block cursor-heading"></canvas>
+
+                <!-- 浮動提示框 (Hover Tooltip) -->
+                <div id="hover-tooltip" class="hidden pointer-events-none absolute z-20 bg-[#1f2920]/95 text-white text-xs rounded-xl p-2.5 shadow-lg max-w-[240px] border border-[#4a634c] backdrop-blur-sm">
+                    <div id="tooltip-title" class="font-bold text-[#a5d6a7] mb-0.5">中央主幹</div>
+                    <div id="tooltip-desc" class="text-[11px] text-gray-200 leading-snug">點擊可於此處進行短截定幹。</div>
+                </div>
+
+                <!-- 操作回饋訊息 Toast -->
+                <div id="action-toast" class="pointer-events-none opacity-0 transition-opacity duration-300 absolute bottom-4 left-1/2 -translate-x-1/2 bg-[#233d28] text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg border border-[#4a7c44] whitespace-nowrap z-30">
+                    已執行修剪操作
+                </div>
+            </div>
+
+            <!-- 畫布底部圖例說明 -->
+            <div class="px-4 py-2 bg-[#faf8f4] border-t border-[#ebe6da] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#666155]">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#e53935] inline-block"></span> 可萌發側芽</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#ff9800] inline-block"></span> 弱小/徒長枝</span>
+                    <span class="flex items-center gap-1"><span class="w-3 h-0.5 border-t-2 border-dashed border-[#1976d2] inline-block"></span> 60cm 定幹線</span>
+                </div>
+                <div>提示：點擊枝條修剪，或拖曳枝條調整角度</div>
+            </div>
+        </section>
+
+        <!-- 右側即時診斷與生長模擬面板 (3欄) -->
+        <section class="lg:col-span-3 flex flex-col gap-3">
+            <!-- 時間推進器卡片 -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#e2ddd0]">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-sm font-bold text-[#2c352d] flex items-center gap-1.5">
+                        <span>⏳</span> 年度生長模擬
+                    </h2>
+                    <span id="year-progress-text" class="text-xs font-bold text-[#2d5a27]">Year 1 / 4</span>
+                </div>
+                <p class="text-xs text-[#666155] mb-3 leading-relaxed">
+                    完成本年度修剪與誘引後，點擊下方按鈕推進時間，觀察荷爾蒙重新分配後的枝條生長。
+                </p>
+                <button id="btn-next-year" onclick="advanceYear()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#2e7d32] to-[#388e3c] hover:from-[#1b5e20] hover:to-[#2e7d32] text-white font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                    <span>推進至第 2 年</span>
+                </button>
+            </div>
+
+            <!-- 植物健康與結構指標 -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#e2ddd0] space-y-3">
+                <h2 class="text-sm font-bold text-[#2c352d] flex items-center gap-1.5">
+                    <span>📊</span> 樹勢與結構即時診斷
+                </h2>
+
+                <!-- 杯狀形專用分枝層級進度 -->
+                <div id="vase-branch-tracker" class="p-2.5 rounded-xl bg-[#f4f7f4] border border-[#d5e2d5] text-xs space-y-1">
+                    <div class="font-bold text-[#1e3a1c] flex items-center justify-between">
+                        <span>🌳 杯狀形分枝架構進度</span>
+                        <span id="vase-total-tag" class="text-[11px] font-semibold text-[#2e7d32]">目標 3 → 6 → 12</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 pt-1 text-center">
+                        <div class="bg-white rounded-lg py-1 px-1.5 border border-[#e2ddd0]">
+                            <div class="text-[10px] text-[#666155]">主枝</div>
+                            <div id="vase-cnt-p" class="font-bold text-[#2d5a27]">0 / 3</div>
+                        </div>
+                        <div class="bg-white rounded-lg py-1 px-1.5 border border-[#e2ddd0]">
+                            <div class="text-[10px] text-[#666155]">副主枝</div>
+                            <div id="vase-cnt-s" class="font-bold text-[#2d5a27]">0 / 6</div>
+                        </div>
+                        <div class="bg-white rounded-lg py-1 px-1.5 border border-[#e2ddd0]">
+                            <div class="text-[10px] text-[#666155]">最終側枝</div>
+                            <div id="vase-cnt-l" class="font-bold text-[#2d5a27]">0 / 12</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 指標 1：樹冠透光率 -->
+                <div>
+                    <div class="flex justify-between text-xs font-semibold mb-1">
+                        <span>☀️ 樹冠內部透光率</span>
+                        <span id="val-light" class="text-[#2e7d32]">82%</span>
+                    </div>
+                    <div class="w-full bg-[#ebe6da] rounded-full h-2 overflow-hidden">
+                        <div id="bar-light" class="bg-[#fbc02d] h-2 rounded-full transition-all duration-500" style="width: 82%;"></div>
+                    </div>
+                </div>
+
+                <!-- 指標 2：通風指數 -->
+                <div>
+                    <div class="flex justify-between text-xs font-semibold mb-1">
+                        <span>🍃 樹冠通風指數</span>
+                        <span id="val-vent" class="text-[#2e7d32]">78%</span>
+                    </div>
+                    <div class="w-full bg-[#ebe6da] rounded-full h-2 overflow-hidden">
+                        <div id="bar-vent" class="bg-[#29b6f6] h-2 rounded-full transition-all duration-500" style="width: 78%;"></div>
+                    </div>
+                </div>
+
+                <!-- 指標 3：樹型符合度 -->
+                <div>
+                    <div class="flex justify-between text-xs font-semibold mb-1">
+                        <span>🎯 目標樹型符合度</span>
+                        <span id="val-score" class="text-[#2e7d32]">55%</span>
+                    </div>
+                    <div class="w-full bg-[#ebe6da] rounded-full h-2 overflow-hidden">
+                        <div id="bar-score" class="bg-[#43a047] h-2 rounded-full transition-all duration-500" style="width: 55%;"></div>
+                    </div>
+                </div>
+
+                <!-- 病蟲害風險警語區塊 -->
+                <div id="disease-warning" class="hidden p-2.5 rounded-xl bg-[#fff3e0] border border-[#ffcc80] text-[11px] text-[#e65100] flex items-start gap-2">
+                    <span class="text-base leading-none">⚠️</span>
+                    <div>
+                        <strong>植物診療師病害預警：</strong>樹冠內部鬱閉、通風不良，極易誘發<strong>白粉病、煤煙病及介殼蟲</strong>危害！請使用「疏枝剪」移除過密或內向弱枝。
+                    </div>
+                </div>
+            </div>
+
+            <!-- 植物診療師點評與分年步驟引導 -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#e2ddd0] flex-1 flex flex-col gap-3">
+                <div>
+                    <h2 class="text-sm font-bold text-[#2c352d] flex items-center gap-1.5 mb-2">
+                        <span>🩺</span> 植物診療師即時點評
+                    </h2>
+                    <div id="doctor-comment" class="p-3 rounded-xl bg-[#f4f7f4] border border-[#d5e2d5] text-xs text-[#243b24] leading-relaxed"></div>
+                </div>
+
+                <div class="border-t border-[#ebe6da] pt-3">
+                    <h3 id="guide-title" class="text-xs font-bold text-[#5c5649] uppercase tracking-wider mb-2">📋 操作步驟</h3>
+                    <ul id="guide-steps" class="space-y-2 text-xs text-[#3d3930]"></ul>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 視圖 2：教師同畫面檢視牆（大家成果牆）     -->
+    <!-- ========================================== -->
+    <section id="gallery-view" class="hidden flex-1 max-w-[1440px] w-full mx-auto p-3 sm:p-4 flex-col gap-4">
+        <!-- 成果牆頂部控制列 -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#e2ddd0] flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="toggleGalleryView(false)" class="px-3 py-1.5 rounded-xl bg-[#f2efe9] hover:bg-[#e5e0d5] text-[#2c352d] text-xs font-bold transition flex items-center gap-1">
+                        ← 返回修剪模擬器
+                    </button>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-[#233d28] flex items-center gap-2">
+                            🌳 班級修剪成果同畫面檢視牆
+                            <span id="gallery-total-text" class="text-xs px-2 py-0.5 rounded-full bg-[#e8f5e9] text-[#2e7d32] border border-[#cde0cb]">共 0 份作品</span>
+                        </h2>
+                        <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                            <span id="sync-status-pill" class="text-[11px] px-2 py-0.5 rounded-full bg-[#f3ebd9] text-[#6d4c1d] border border-[#e3d4b4] font-medium">
+                                💾 本機成果牆模式（可離線使用／批次匯入）
+                            </span>
+                            <button onclick="openSyncSettingsModal()" class="text-[11px] text-[#1565c0] hover:underline font-semibold">
+                                ⚙️ 課堂即時連線／雲端同步設定
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 匯入、對比與匯出動作按鈕 -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openImportModal()" class="px-3 py-2 rounded-xl bg-[#2d5a27] hover:bg-[#1e3f1a] text-white text-xs font-bold shadow transition flex items-center gap-1.5">
+                        <span>📥</span> 匯入學生作品（代碼 / 多檔JSON）
+                    </button>
+                    <button id="btn-compare-selected" onclick="openCompareModal()" disabled class="px-3 py-2 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white text-xs font-bold shadow transition disabled:opacity-40 flex items-center gap-1.5">
+                        <span>⚖️</span> 並列對比 (<span id="compare-count">0</span>)
+                    </button>
+                    <button onclick="refreshRemoteSubmissions(true)" id="btn-sync-now" class="hidden px-3 py-2 rounded-xl bg-[#e3f2fd] hover:bg-[#bbdefb] text-[#1565c0] text-xs font-bold border border-[#90caf9] transition">
+                        🔄 同步最新
+                    </button>
+                    <button onclick="loadDemoSubmissions()" class="px-3 py-2 rounded-xl bg-[#faf8f4] hover:bg-[#ebe6da] text-[#4a463d] text-xs font-semibold border border-[#dcd6c8] transition">
+                        ✨ 載入範例作品
+                    </button>
+                    <button onclick="exportGalleryCSV()" class="px-3 py-2 rounded-xl bg-[#faf8f4] hover:bg-[#ebe6da] text-[#4a463d] text-xs font-semibold border border-[#dcd6c8] transition">
+                        📊 匯出成績 CSV
+                    </button>
+                    <button onclick="clearAllGallery()" class="px-3 py-2 rounded-xl bg-[#fdecea] hover:bg-[#fadbd8] text-[#b71c1c] text-xs font-semibold transition">
+                        🗑️ 清空成果牆
+                    </button>
+                </div>
+            </div>
+
+            <!-- 篩選與排版工具列 -->
+            <div class="pt-3 border-t border-[#ebe6da] flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <input id="gallery-search" type="text" oninput="renderGalleryGrid()" placeholder="搜尋學生姓名、座號或班級..." class="px-3 py-1.5 rounded-lg border border-[#dcd6c8] text-xs bg-[#faf8f5] focus:outline-none focus:ring-2 focus:ring-[#4a7c44] w-48 sm:w-56">
+                    <select id="gallery-filter-mode" onchange="renderGalleryGrid()" class="px-2.5 py-1.5 rounded-lg border border-[#dcd6c8] text-xs bg-[#faf8f5] focus:outline-none">
+                        <option value="all">全部樹型</option>
+                    </select>
+                    <select id="gallery-sort" onchange="renderGalleryGrid()" class="px-2.5 py-1.5 rounded-lg border border-[#dcd6c8] text-xs bg-[#faf8f5] focus:outline-none">
+                        <option value="newest">最新上傳優先</option>
+                        <option value="scoreDesc">符合度：高 → 低</option>
+                        <option value="lightDesc">透光率：高 → 低</option>
+                        <option value="seatAsc">座號／姓名順序</option>
+                    </select>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 text-xs">
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer text-[#4a463d] font-medium">
+                        <input type="checkbox" id="gallery-show-guides" checked onchange="renderGalleryGrid()" class="rounded text-[#2d5a27] w-4 h-4">
+                        <span>顯示參考線</span>
+                    </label>
+                    <div class="flex items-center gap-1 bg-[#f2efe9] p-1 rounded-lg">
+                        <span class="px-1.5 text-[11px] text-[#5c5649] font-semibold">每列：</span>
+                        <button onclick="setGalleryCols(2)" data-cols="2" class="gal-col-btn px-2 py-0.5 rounded text-xs font-bold text-[#4a463d]">2</button>
+                        <button onclick="setGalleryCols(3)" data-cols="3" class="gal-col-btn px-2 py-0.5 rounded text-xs font-bold bg-[#2d5a27] text-white">3</button>
+                        <button onclick="setGalleryCols(4)" data-cols="4" class="gal-col-btn px-2 py-0.5 rounded text-xs font-bold text-[#4a463d]">4</button>
+                        <button onclick="setGalleryCols(5)" data-cols="5" class="gal-col-btn px-2 py-0.5 rounded text-xs font-bold text-[#4a463d]">5</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 空狀態 / 拖曳上傳區 -->
+        <div id="gallery-empty" class="hidden bg-white rounded-2xl p-10 border-2 border-dashed border-[#cde0cb] text-center flex flex-col items-center justify-center gap-3">
+            <div class="text-4xl">🌱</div>
+            <div class="text-base font-bold text-[#233d28]">目前尚未收到學生的修剪成果</div>
+            <p class="text-xs text-[#666155] max-w-lg leading-relaxed">
+                學生可在模擬器完成修剪後點擊右上角<strong>「📤 上傳／分享成果」</strong>，直接上傳至老師畫面、複製分享碼，或下載 <code>.json</code> 作品檔。老師可將多個 <code>.json</code> 檔直接<strong>拖曳到此畫面</strong>，或點擊「匯入學生作品」一次貼上全班分享碼！
+            </p>
+            <div class="flex flex-wrap gap-2 mt-2">
+                <button onclick="toggleGalleryView(false)" class="px-4 py-2 rounded-xl bg-[#2d5a27] text-white text-xs font-bold">前往模擬器修剪</button>
+                <button onclick="loadDemoSubmissions()" class="px-4 py-2 rounded-xl bg-[#f3ebd9] text-[#6d4c1d] text-xs font-bold border border-[#e3d4b4]">✨ 載入 4 筆教學範例預覽</button>
+            </div>
+        </div>
+
+        <!-- 多樹同畫面網格 -->
+        <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- Modal 1：學生上傳 / 分享修剪成果           -->
+    <!-- ========================================== -->
+    <div id="modal-share" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-[#e2ddd0] overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="px-5 py-3.5 bg-[#233d28] text-white flex items-center justify-between">
+                <h3 class="font-bold text-base flex items-center gap-2">📤 上傳與分享我的修剪成果</h3>
+                <button onclick="closeModal('modal-share')" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center bg-[#faf8f4] p-3.5 rounded-xl border border-[#ebe6da]">
+                    <div class="sm:col-span-5">
+                        <canvas id="share-preview-canvas" class="w-full h-44 rounded-lg border border-[#e2ddd0] bg-white"></canvas>
+                    </div>
+                    <div class="sm:col-span-7 space-y-2 text-xs">
+                        <div id="share-summary-mode" class="font-bold text-sm text-[#233d28]">杯狀形（Vase / Goblet）</div>
+                        <div id="share-summary-year" class="text-[#5c5649] font-medium">第 4 年（成熟結果期）</div>
+                        <div id="share-summary-metrics" class="flex flex-wrap gap-2 pt-1"></div>
+                        <div id="share-summary-extra" class="text-[11px] text-[#2e7d32] font-semibold"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-[#4a463d] mb-1">學生姓名 <span class="text-[#b71c1c]">*</span></label>
+                        <input id="input-student-name" type="text" placeholder="例如：王小明" class="w-full px-3 py-2 rounded-xl border border-[#dcd6c8] text-xs focus:outline-none focus:ring-2 focus:ring-[#4a7c44]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#4a463d] mb-1">座號／學號</label>
+                        <input id="input-student-seat" type="text" placeholder="例如：05" class="w-full px-3 py-2 rounded-xl border border-[#dcd6c8] text-xs focus:outline-none focus:ring-2 focus:ring-[#4a7c44]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#4a463d] mb-1">班級／組別</label>
+                        <input id="input-student-class" type="text" placeholder="例如：植醫二甲" class="w-full px-3 py-2 rounded-xl border border-[#dcd6c8] text-xs focus:outline-none focus:ring-2 focus:ring-[#4a7c44]">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-[#4a463d] mb-1">修剪設計說明／觀察心得（選填）</label>
+                    <input id="input-student-note" type="text" placeholder="例如：第1年60cm定幹，培育3主枝→6副主枝→12側枝，開張角度約45°" class="w-full px-3 py-2 rounded-xl border border-[#dcd6c8] text-xs focus:outline-none focus:ring-2 focus:ring-[#4a7c44]">
+                </div>
+
+                <!-- 主要上傳動作 -->
+                <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+                    <button onclick="submitToWallAndServer()" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#2e7d32] to-[#388e3c] hover:from-[#1b5e20] hover:to-[#2e7d32] text-white font-bold text-sm shadow flex items-center justify-center gap-2">
+                        <span>🚀</span>
+                        <span id="btn-submit-wall-text">立即上傳至成果牆</span>
+                    </button>
+                    <button onclick="downloadSubmissionJSON()" class="py-2.5 px-4 rounded-xl bg-[#f3ebd9] hover:bg-[#e8dcc1] text-[#6d4c1d] font-bold text-xs border border-[#e3d4b4] flex items-center justify-center gap-1.5">
+                        <span>💾</span> 下載作品檔 (.json)
+                    </button>
+                    <button onclick="downloadSubmissionPNG()" class="py-2.5 px-4 rounded-xl bg-[#e3f2fd] hover:bg-[#bbdefb] text-[#1565c0] font-bold text-xs border border-[#90caf9] flex items-center justify-center gap-1.5">
+                        <span>🖼️</span> 下載圖卡 (.png)
+                    </button>
+                </div>
+
+                <!-- 跨裝置分享碼區 -->
+                <div class="p-3.5 rounded-xl bg-[#eef4ed] border border-[#cde0cb] space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-[#1e3a1c]">🔗 跨裝置作品分享碼（可貼到 Google Classroom / Line 繳交）</span>
+                        <div class="flex gap-1.5">
+                            <button onclick="copyShareCode()" class="px-2.5 py-1 rounded-lg bg-[#2d5a27] hover:bg-[#1e3f1a] text-white text-[11px] font-bold">複製分享碼</button>
+                            <button onclick="copyShareLink()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#f2efe9] text-[#2d5a27] border border-[#cde0cb] text-[11px] font-bold">複製分享連結</button>
+                        </div>
+                    </div>
+                    <textarea id="share-code-output" readonly rows="2" class="w-full p-2 rounded-lg bg-white border border-[#cde0cb] text-[11px] font-mono text-[#3d3930] focus:outline-none"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- Modal 2：教師批次匯入學生作品              -->
+    <!-- ========================================== -->
+    <div id="modal-import" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-[#e2ddd0] overflow-hidden">
+            <div class="px-5 py-3.5 bg-[#233d28] text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">📥 批次匯入學生作品至同畫面成果牆</h3>
+                <button onclick="closeModal('modal-import')" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+            </div>
+            <div class="p-5 space-y-4 text-xs">
+                <div>
+                    <label class="block font-bold text-[#2c352d] mb-1">方法一：貼上學生分享碼或分享連結（支援一次貼入全班多行訊息）</label>
+                    <p class="text-[11px] text-[#666155] mb-2">可直接從 Google Classroom、表單試算表或聊天室全選複製貼上，系統會自動擷取所有 <code>PRUNE1:...</code> 作品代碼！</p>
+                    <textarea id="import-text-area" rows="4" placeholder="請貼上包含 PRUNE1:... 的分享碼或分享連結（可多筆同時貼上）" class="w-full p-2.5 rounded-xl border border-[#dcd6c8] font-mono text-[11px] focus:outline-none focus:ring-2 focus:ring-[#4a7c44]"></textarea>
+                    <button onclick="importFromTextArea()" class="mt-2 w-full py-2 rounded-xl bg-[#2d5a27] hover:bg-[#1e3f1a] text-white font-bold text-xs">
+                        解析並匯入所有分享碼
+                    </button>
+                </div>
+
+                <div class="border-t border-[#ebe6da] pt-3">
+                    <label class="block font-bold text-[#2c352d] mb-1">方法二：一次選取多個學生上傳的 <code>.json</code> 作品檔</label>
+                    <input id="import-file-input" type="file" accept=".json,application/json" multiple onchange="importFromFiles(this.files)" class="block w-full text-xs text-[#4a463d] file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#f3ebd9] file:text-[#6d4c1d] hover:file:bg-[#e8dcc1] cursor-pointer">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- Modal 3：單一作品放大診斷 / 多人並列對比   -->
+    <!-- ========================================== -->
+    <div id="modal-detail" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-5xl w-full shadow-2xl border border-[#e2ddd0] overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="px-5 py-3.5 bg-[#233d28] text-white flex items-center justify-between">
+                <h3 id="detail-modal-title" class="font-bold text-base">🔍 學生修剪作品詳細檢視</h3>
+                <button onclick="closeModal('modal-detail')" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+            </div>
+            <div id="detail-modal-body" class="p-5 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- Modal 4：課堂即時連線 / 雲端同步設定       -->
+    <!-- ========================================== -->
+    <div id="modal-sync" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-[#e2ddd0] overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="px-5 py-3.5 bg-[#233d28] text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">⚙️ 課堂即時同步／雲端教室設定</h3>
+                <button onclick="closeModal('modal-sync')" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4 text-xs leading-relaxed text-[#3d3930]">
+                <div class="p-3 rounded-xl bg-[#eef4ed] border border-[#cde0cb]">
+                    <div class="font-bold text-[#1e3a1c] mb-1">💡 兩種免付費「學生一鍵自動上傳到老師畫面」方式</div>
+                    <ul class="list-disc pl-4 space-y-1">
+                        <li><strong>方式 A（教室區網）：</strong>在教師電腦執行資料夾內的 <code>啟動課堂同步伺服器.bat</code>，讓學生連上同一區網網址，按「立即上傳」即自動出現在本畫面。</li>
+                        <li><strong>方式 B（Google 試算表雲端同步）：</strong>若將本網頁放在網路上（如 GitHub Pages），可將下方 Google Apps Script 部署為「網頁應用程式」，填入網址即可跨網路即時收件！</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-[#2c352d] mb-1">雲端同步端點 URL（Google Apps Script Web App URL 或自訂 API）</label>
+                    <div class="flex gap-2">
+                        <input id="input-sync-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 rounded-xl border border-[#dcd6c8] text-xs focus:outline-none focus:ring-2 focus:ring-[#4a7c44]">
+                        <button onclick="saveSyncEndpoint()" class="px-4 py-2 rounded-xl bg-[#2d5a27] text-white font-bold text-xs">儲存並連線</button>
+                    </div>
+                    <div class="flex items-center justify-between mt-2">
+                        <button onclick="copyStudentRoomLink()" class="text-[#1565c0] font-semibold hover:underline">🔗 複製含此連線設定的學生專用網址</button>
+                        <button onclick="clearSyncEndpoint()" class="text-[#b71c1c] font-semibold hover:underline">清除遠端設定</button>
+                    </div>
+                </div>
+
+                <details class="bg-[#faf8f4] border border-[#ebe6da] rounded-xl p-3">
+                    <summary class="font-bold cursor-pointer text-[#233d28]">📄 查看 Google Apps Script 雲端接收程式碼（點此展開複製）</summary>
+                    <pre id="gas-code-sample" class="mt-2 p-2.5 rounded-lg bg-[#1f2920] text-[#e8f5e9] text-[10px] overflow-x-auto select-all">function doGet(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  var rows = sheet.getDataRange().getValues();
+  var list = [];
+  for (var i = 1; i &lt; rows.length; i++) {
+    if (rows[i][1]) list.push(JSON.parse(rows[i][1]));
+  }
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, submissions: list }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+function doPost(e) {
+  var data = JSON.parse(e.postData.contents);
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  if (sheet.getLastRow() === 0) sheet.appendRow(['id', 'payload', 'updatedAt']);
+  var rows = sheet.getDataRange().getValues();
+  for (var i = 1; i &lt; rows.length; i++) {
+    if (rows[i][0] === data.id) {
+      sheet.getRange(i + 1, 2, 1, 2).setValues([JSON.stringify(data), new Date()]);
+      return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+  sheet.appendRow([data.id, JSON.stringify(data), new Date()]);
+  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+                </details>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 植物整枝修剪互動模擬器核心邏輯
+         * - 修正杯狀形（vase）第 3 年短截副主枝後，第 4 年培育出 12 支側枝（3 主枝 → 6 副主枝 → 12 側枝）
+         * - 新增學生作品上傳分享（分享碼 / 分享連結 / JSON / PNG / 區網與雲端同步）
+         * - 新增教師同畫面檢視牆（多樹 Canvas 網格、篩選排序、批次匯入、並列對比、載入模擬器示範）
+         */
+
+        // ==========================================
+        // 1. 整枝模式知識庫設定
+        // ==========================================
+        const TRAINING_MODES = {
+            vase: {
+                id: 'vase',
+                category: 'natural',
+                name: '杯狀形（Vase / Goblet）',
+                crops: '桃、梅、李、杏、梨、蘋果、柿（以桃最適）',
+                fruitColor: '#ff7043',
+                fruitType: 'peach',
+                targetAngle: 45,
+                has60cmLine: true,
+                steps: [
+                    '第 1 年：於離地約 60 cm 處剪斷主幹（短截定幹）。',
+                    '第 2 年：長出 3 主枝後，調為約 45° 角並疏除多餘弱枝，將 3 主枝各短截留約 50~60 cm。',
+                    '第 3 年：3 主枝各自萌發 2 副主枝（共 6 副主枝）；再將 6 枝副主枝全數短截。',
+                    '第 4 年（結果期）：6 副主枝各自再抽生 2 側枝，最終形成「12 支側枝」的開闊杯狀形！'
+                ],
+                initialComment: '【杯狀形】以桃樹最為適用！請先使用「剪定鋏」在離地 60 cm 刻度線附近剪斷中央主幹，打破頂芽優勢以培育三主枝（第2年3主枝→第3年6副主枝→第4年12側枝）。'
+            },
+            opencenter: {
+                id: 'opencenter',
+                category: 'natural',
+                name: '開心形（Open-center）',
+                crops: '蘋果、梨、杏、櫻桃',
+                fruitColor: '#e53935',
+                fruitType: 'apple',
+                targetAngle: 45,
+                has60cmLine: false,
+                steps: [
+                    '第 1 年（初期生長）：保留中央主幹，不在幼年期剪斷主枝，讓其自然生長。',
+                    '第 2 年（適時修剪）：待樹體長至適當階段，分次將中央主幹剪短或疏除，並調整側主枝開張。',
+                    '第 3~4 年（最終形態）：完全打開樹冠中心，形成無中央主幹的開闊碗狀樹形，促進日照與通風。'
+                ],
+                initialComment: '【開心形】注意！與杯狀形不同，開心形在「第 1 年幼年期」切勿剪斷中央主幹！請先修剪過低弱枝或直接推進至第 2 年再打開中心。'
+            },
+            spindle: {
+                id: 'spindle',
+                category: 'natural',
+                name: '紡錘形（Spindle Shape）',
+                crops: '梨、李等果樹',
+                fruitColor: '#cddc39',
+                fruitType: 'pear',
+                targetAngle: 30,
+                has60cmLine: true,
+                steps: [
+                    '第 1 年：從地面往上 60 cm 高剪斷主枝（定幹）。',
+                    '第 2 年：選擇最上方長出的直立枝條作為「代理主幹（新主枝）」。',
+                    '調整代理主幹下方 30~40 cm 間所生的側枝，使其與主幹成 30° 角斜向生長。',
+                    '第 3~4 年：每年反覆短截代理主幹，形成緊湊高產的紡錘樹形。'
+                ],
+                initialComment: '【紡錘形】請先於離地 60 cm 處剪斷主幹；待側枝長出後，保留最上方枝條為「代理主幹」，並用誘引器將側枝調為 30° 斜生！'
+            },
+            conical: {
+                id: 'conical',
+                category: 'natural',
+                name: '圓錐形（Conical Shape）',
+                crops: '栗、柿等喬木性果樹',
+                fruitColor: '#fb8c00',
+                fruitType: 'persimmon',
+                targetAngle: 40,
+                has60cmLine: true,
+                steps: [
+                    '第 1 年：將苗木從地面往上 60 cm 高剪斷主枝，留最上方枝條為「代理主幹」，其餘側主枝使其自然斜生。',
+                    '第 2 年：再次將新主幹（代理主幹）短截，促發第二層側主枝。',
+                    '第 3~4 年：每年反覆進行，使側主枝層次增多，樹形自然擴大成圓錐狀。'
+                ],
+                initialComment: '【圓錐形】適用於栗、柿等喬木果樹。請先於離地 60 cm 處短截主幹，每年培育「代理主幹」向上延伸並擴大樹冠！'
+            },
+            round: {
+                id: 'round',
+                category: 'natural',
+                name: '圓頭形（Round-headed）',
+                crops: '柑橘、枇杷等常綠果樹',
+                fruitColor: '#ffa726',
+                fruitType: 'citrus',
+                targetAngle: 35,
+                has60cmLine: false,
+                steps: [
+                    '第 1 年：果樹定植後任其自然生長至預設理想高度，將最頂端主枝剪去以刺激下方側枝生長。',
+                    '第 2 年：持續觀察樹冠，使用疏枝剪移除內部較弱小或交叉的枝條。',
+                    '第 3~4 年：每年重複微調弱枝，維持整體樹冠均衡飽滿成圓頭形。'
+                ],
+                initialComment: '【圓頭形】操作最為簡便！請用「剪定鋏」剪去最頂端主枝以促進側枝均衡發展，並適時疏除內部弱小枝條。'
+            },
+            pergola: {
+                id: 'pergola',
+                category: 'artificial',
+                name: '棚架水平型（Pergola / T-bar）',
+                crops: '葡萄、奇異果、百香果',
+                fruitColor: '#7e57c2',
+                fruitType: 'grape',
+                targetAngle: 85,
+                has60cmLine: false,
+                steps: [
+                    '第 1 年：保留單一強健主幹直立向上生長，達棚架高度（約 145~180 cm）時剪頂。',
+                    '第 2 年：選留 2 條左右對生主枝，使用「誘引器」將其平綁於棚架鐵絲上（呈 85°~90° 水平延伸）。',
+                    '第 3~4 年：水平主枝上均勻萌發結果母枝，疏除過密枝條以利果穗下垂通風。'
+                ],
+                initialComment: '【棚架水平型】人工整枝代表！請在主幹接近頂部棚架線時短截，並利用「誘引調整器」將左右主枝拉平至 85°~90° 貼合棚架！'
+            },
+            espalier: {
+                id: 'espalier',
+                category: 'artificial',
+                name: '籬壁水平扇形（Espalier）',
+                crops: '蘋果牆、西洋梨、觀賞花木',
+                fruitColor: '#ef5350',
+                fruitType: 'apple',
+                targetAngle: 80,
+                has60cmLine: false,
+                steps: [
+                    '第 1 年：於第一道水平鐵絲高度短截主幹，促發左右對生側枝與中央領導幹。',
+                    '第 2 年：使用「誘引器」將左右側枝水平牽引固定於鐵絲上（約 80°~90°），中央幹繼續向上延伸。',
+                    '第 3~4 年：形成多層次平面幾何樹型，大幅節省空間並提升日照均勻度。'
+                ],
+                initialComment: '【籬壁水平扇形】請沿著水平鐵絲高度短截主幹，並將左右側枝誘引成水平貼壁生長！'
+            },
+            topiary: {
+                id: 'topiary',
+                category: 'artificial',
+                name: '綠籬幾何修剪（Topiary / Hedge）',
+                crops: '七里香、黃楊、羅漢松、茶樹',
+                fruitColor: '#66bb6a',
+                fruitType: 'none',
+                targetAngle: 35,
+                has60cmLine: false,
+                steps: [
+                    '第 1 年：對幼株進行重度短截（摘心），打破頂芽優勢以促使基部大量分枝。',
+                    '第 2 年：沿著幾何輪廓虛線對外圍突出枝條進行全面短截，增加分枝密度。',
+                    '第 3~4 年：定期修剪徒長枝，維持緻密飽滿的幾何球形或梯形綠籬外觀。'
+                ],
+                initialComment: '【綠籬幾何修剪】透過反覆「短截（Heading Back）」外圍突出枝條，可刺激側芽密集萌發，塑造緻密的幾何灌叢！'
+            }
+        };
+
+        // ==========================================
+        // 2. 全域狀態變數
+        // ==========================================
+        let currentCategory = 'natural';
+        let currentModeId = 'vase';
+        let currentTool = 'heading';
+        let currentYear = 1;
+        const maxYear = 4;
+
+        let branches = [];
+        let fallingBranches = [];
+        let historyStack = [];
+
+        const canvas = document.getElementById('plantCanvas');
+        const ctx = canvas.getContext('2d');
+        let canvasWidth = 0;
+        let canvasHeight = 0;
+        let hoveredBranch = null;
+        let draggingBranch = null;
+
+        // 成果牆與連線狀態
+        const STORAGE_KEY_GALLERY = 'plant_pruning_gallery_v1';
+        const STORAGE_KEY_PROFILE = 'plant_pruning_student_profile_v1';
+        const STORAGE_KEY_SYNC_URL = 'plant_pruning_sync_url_v1';
+
+        let gallerySubmissions = [];
+        let selectedCompareIds = new Set();
+        let galleryCols = 3;
+        let serverAvailable = false; // 偵測到區網伺服器 /api/submissions
+        let customSyncUrl = localStorage.getItem(STORAGE_KEY_SYNC_URL) || '';
+        let syncPollTimer = null;
+
+        // ==========================================
+        // 3. 枝條資料結構與初始化
+        // ==========================================
+        function createBranch({
+            id, parentId = null, role = 'lateral', label = '側枝',
+            attachRatio = 1.0, angle = 0, lengthCm = 40, thickness = 6,
+            yearBorn = 1, isWeak = false, hasFruit = false, isPruned = false
+        }) {
+            return {
+                id, parentId, role, label,
+                attachRatio, angle, lengthCm, thickness,
+                yearBorn, isWeak, hasFruit, isPruned,
+                x1: 0, y1: 0, x2: 0, y2: 0
+            };
+        }
+
+        function initPlantForMode(modeId) {
+            currentYear = 1;
+            historyStack = [];
+            fallingBranches = [];
+            branches = [];
+            document.getElementById('btn-undo').disabled = true;
+
+            if (modeId === 'vase' || modeId === 'spindle' || modeId === 'conical') {
+                branches.push(createBranch({
+                    id: 'trunk_main', parentId: null, role: 'trunk', label: '中央主幹',
+                    attachRatio: 0, angle: 0, lengthCm: 105, thickness: 14, yearBorn: 1
+                }));
+                branches.push(createBranch({
+                    id: 'b_init_1', parentId: 'trunk_main', role: 'lateral', label: '幼苗側枝（左）',
+                    attachRatio: 0.45, angle: -32, lengthCm: 28, thickness: 6, yearBorn: 1
+                }));
+                branches.push(createBranch({
+                    id: 'b_init_2', parentId: 'trunk_main', role: 'lateral', label: '幼苗側枝（右）',
+                    attachRatio: 0.52, angle: 34, lengthCm: 30, thickness: 6, yearBorn: 1
+                }));
+                branches.push(createBranch({
+                    id: 'b_init_3', parentId: 'trunk_main', role: 'weak', label: '基部弱小枝',
+                    attachRatio: 0.25, angle: -50, lengthCm: 18, thickness: 4, yearBorn: 1, isWeak: true
+                }));
+            } else if (modeId === 'opencenter') {
+                branches.push(createBranch({
+                    id: 'trunk_main', parentId: null, role: 'trunk', label: '中央主幹（幼年期應保留）',
+                    attachRatio: 0, angle: 0, lengthCm: 115, thickness: 14, yearBorn: 1
+                }));
+                branches.push(createBranch({
+                    id: 'b_oc_1', parentId: 'trunk_main', role: 'primary', label: '第一側主枝',
+                    attachRatio: 0.48, angle: -38, lengthCm: 42, thickness: 8, yearBorn: 1
+                }));
+                branches.push(createBranch({
+                    id: 'b_oc_2', parentId: 'trunk_main', role: 'primary', label: '第二側主枝',
+                    attachRatio: 0.55, angle: 36, lengthCm: 44, thickness: 8, yearBorn: 1
+                }));
+                branches.push(createBranch({
+                    id: 'b_oc_3', parentId: 'trunk_main', role: 'weak', label: '基部過低弱枝',
+                    attachRatio: 0.22, angle: 55, lengthCm: 20, thickness: 4, yearBorn: 1, isWeak: true
+                }));
+            } else if (modeId === 'round') {
+                branches.push(createBranch({
+                    id: 'trunk_main', parentId: null, role: 'trunk', label: '中央主幹（頂端可短截）',
+                    attachRatio: 0, angle: 0, lengthCm: 110, thickness: 14, yearBorn: 1
+                }));
+                branches.push(createBranch({
+                    id: 'b_rd_1', parentId: 'trunk_main', role: 'primary', label: '下層側枝（左）',
+                    attachRatio: 0.55, angle: -42, lengthCm: 36, thickness: 7, yearBorn: 1
+                }));
+                branches.push(createBranch({
+                    id: 'b_rd_2', parentId: 'trunk_main', role: 'primary', label: '下層側枝（右）',
+                    attachRatio: 0.62, angle: 40, lengthCm: 38, thickness: 7, yearBorn: 1
+                }));
+                branches.push(createBranch({
+                    id: 'b_rd_3', parentId: 'trunk_main', role: 'weak', label: '內向弱小枝',
+                    attachRatio: 0.45, angle: -18, lengthCm: 22, thickness: 4, yearBorn: 1, isWeak: true
+                }));
+            } else if (modeId === 'pergola') {
+                branches.push(createBranch({
+                    id: 'trunk_main', parentId: null, role: 'trunk', label: '直立主幹（達棚架線時短截）',
+                    attachRatio: 0, angle: 0, lengthCm: 145, thickness: 13, yearBorn: 1
+                }));
+                branches.push(createBranch({
+                    id: 'b_pg_1', parentId: 'trunk_main', role: 'weak', label: '架下徒長枝（應疏除）',
+                    attachRatio: 0.45, angle: -45, lengthCm: 30, thickness: 5, yearBorn: 1, isWeak: true
+                }));
+                branches.push(createBranch({
+                    id: 'b_pg_2', parentId: 'trunk_main', role: 'weak', label: '架下側枝（應疏除）',
+                    attachRatio: 0.60, angle: 48, lengthCm: 28, thickness: 5, yearBorn: 1, isWeak: true
+                }));
+            } else if (modeId === 'espalier') {
+                branches.push(createBranch({
+                    id: 'trunk_main', parentId: null, role: 'trunk', label: '中央領導幹',
+                    attachRatio: 0, angle: 0, lengthCm: 100, thickness: 13, yearBorn: 1
+                }));
+                branches.push(createBranch({
+                    id: 'b_es_1', parentId: 'trunk_main', role: 'primary', label: '第一層左主枝（請誘引至水平）',
+                    attachRatio: 0.55, angle: -42, lengthCm: 48, thickness: 7, yearBorn: 1
+                }));
+                branches.push(createBranch({
+                    id: 'b_es_2', parentId: 'trunk_main', role: 'primary', label: '第一層右主枝（請誘引至水平）',
+                    attachRatio: 0.55, angle: 42, lengthCm: 48, thickness: 7, yearBorn: 1
+                }));
+            } else if (modeId === 'topiary') {
+                branches.push(createBranch({
+                    id: 'trunk_main', parentId: null, role: 'trunk', label: '主幹',
+                    attachRatio: 0, angle: 0, lengthCm: 75, thickness: 14, yearBorn: 1
+                }));
+                branches.push(createBranch({
+                    id: 'b_tp_1', parentId: 'trunk_main', role: 'primary', label: '外突徒長枝（左）',
+                    attachRatio: 0.5, angle: -48, lengthCm: 65, thickness: 7, yearBorn: 1
+                }));
+                branches.push(createBranch({
+                    id: 'b_tp_2', parentId: 'trunk_main', role: 'primary', label: '外突徒長枝（右）',
+                    attachRatio: 0.55, angle: 46, lengthCm: 68, thickness: 7, yearBorn: 1
+                }));
+                branches.push(createBranch({
+                    id: 'b_tp_3', parentId: 'trunk_main', role: 'primary', label: '頂端徒長枝',
+                    attachRatio: 0.9, angle: -12, lengthCm: 55, thickness: 7, yearBorn: 1
+                }));
+            }
+
+            updateUIForMode();
+            evaluatePlantHealth();
+            drawScene();
+        }
+
+        // ==========================================
+        // 4. UI 更新與選單控制
+        // ==========================================
+        function switchCategory(cat, autoSelectFirst = true) {
+            currentCategory = cat;
+            const tabNat = document.getElementById('tab-natural');
+            const tabArt = document.getElementById('tab-artificial');
+
+            if (cat === 'natural') {
+                tabNat.className = 'px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all bg-[#4a7c44] text-white shadow';
+                tabArt.className = 'px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all text-[#a3c2a8] hover:text-white';
+            } else {
+                tabArt.className = 'px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all bg-[#4a7c44] text-white shadow';
+                tabNat.className = 'px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all text-[#a3c2a8] hover:text-white';
+            }
+
+            populateShapeSelector(autoSelectFirst);
+        }
+
+        function populateShapeSelector(autoSelectFirst = true) {
+            const selector = document.getElementById('shape-selector');
+            selector.innerHTML = '';
+            const filteredModes = Object.values(TRAINING_MODES).filter(m => m.category === currentCategory);
+
+            filteredModes.forEach(mode => {
+                const opt = document.createElement('option');
+                opt.value = mode.id;
+                opt.textContent = mode.name;
+                selector.appendChild(opt);
+            });
+
+            if (autoSelectFirst) {
+                currentModeId = filteredModes[0].id;
+                selector.value = currentModeId;
+                initPlantForMode(currentModeId);
+            } else {
+                selector.value = currentModeId;
+            }
+        }
+
+        function selectTrainingShape(modeId) {
+            currentModeId = modeId;
+            initPlantForMode(modeId);
+        }
+
+        function selectTool(tool) {
+            currentTool = tool;
+            document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`tool-${tool}`).classList.add('active');
+
+            canvas.classList.remove('cursor-heading', 'cursor-thinning', 'cursor-bending');
+            canvas.classList.add(`cursor-${tool}`);
+        }
+
+        function updateUIForMode() {
+            const mode = TRAINING_MODES[currentModeId];
+            document.getElementById('badge-crop').textContent = `適用：${mode.crops}`;
+            document.getElementById('guide-title').textContent = `📋 ${mode.name.split('（')[0]}操作步驟`;
+
+            const stepsList = document.getElementById('guide-steps');
+            stepsList.innerHTML = mode.steps.map((step, idx) => `
+                <li class="flex items-start gap-2 p-2 rounded-lg bg-[#faf8f4] border border-[#ebe6da]">
+                    <span class="w-4 h-4 rounded-full bg-[#4a7c44] text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                    <span class="leading-snug">${step}</span>
+                </li>
+            `).join('');
+
+            const tracker = document.getElementById('vase-branch-tracker');
+            if (currentModeId === 'vase') {
+                tracker.classList.remove('hidden');
+            } else {
+                tracker.classList.add('hidden');
+            }
+
+            setDoctorComment(mode.initialComment);
+            updateYearBadge();
+        }
+
+        function updateYearBadge() {
+            const yearLabels = [
+                '第 1 年（幼苗定幹期）',
+                '第 2 年（骨架培育期）',
+                '第 3 年（樹冠擴大期）',
+                '第 4 年（成熟結果期）'
+            ];
+            document.getElementById('badge-year').textContent = yearLabels[currentYear - 1] || `第 ${currentYear} 年`;
+            document.getElementById('year-progress-text').textContent = `Year ${currentYear} / ${maxYear}`;
+
+            const nextBtn = document.getElementById('btn-next-year');
+            if (currentYear >= maxYear) {
+                nextBtn.innerHTML = `<span>🎉 已達成熟結果期（可上傳分享或重置）</span>`;
+                nextBtn.classList.add('opacity-80');
+            } else {
+                nextBtn.innerHTML = `<span>推進至第 ${currentYear + 1} 年</span><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>`;
+                nextBtn.classList.remove('opacity-80');
+            }
+        }
+
+        function setDoctorComment(htmlText) {
+            document.getElementById('doctor-comment').innerHTML = htmlText;
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('action-toast');
+            toast.textContent = msg;
+            toast.style.opacity = '1';
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 2400);
+        }
+
+        // ==========================================
+        // 5. 狀態儲存與復原 (Undo / Reset)
+        // ==========================================
+        function saveHistory() {
+            historyStack.push({
+                year: currentYear,
+                branches: JSON.parse(JSON.stringify(branches))
+            });
+            document.getElementById('btn-undo').disabled = false;
+        }
+
+        function undoAction() {
+            if (historyStack.length === 0) return;
+            const prev = historyStack.pop();
+            currentYear = prev.year;
+            branches = prev.branches;
+            if (historyStack.length === 0) {
+                document.getElementById('btn-undo').disabled = true;
+            }
+            updateYearBadge();
+            evaluatePlantHealth();
+            drawScene();
+            showToast('↩️ 已復原上一步操作');
+        }
+
+        function resetPlant() {
+            initPlantForMode(currentModeId);
+            showToast('🌱 已重置為第 1 年初始幼苗');
+        }
+
+        // ==========================================
+        // 6. 年度生長模擬演算法 (頂芽優勢與樹型育成)
+        // ==========================================
+        function clampAngle(ang) {
+            return Math.max(-86, Math.min(86, ang));
+        }
+
+        function advanceYear() {
+            if (currentYear >= maxYear) {
+                showToast('已達成熟結果期！可點擊右上角「上傳／分享成果」或重置樹型。');
+                return;
+            }
+
+            saveHistory();
+            currentYear++;
+            updateYearBadge();
+
+            const newBranches = [];
+            let feedbackMsg = '';
+
+            // 1. 既有枝條生長（已短截定幹之枝條僅加粗，不再持續拔高破壞定幹高度）
+            branches.forEach(b => {
+                b.thickness = Math.min(b.thickness + 2.1, 22);
+                if (!b.isPruned) {
+                    b.lengthCm += (b.role === 'trunk' || b.role === 'leader') ? 34 : 18;
+                } else if (b.role !== 'trunk') {
+                    b.lengthCm += 4;
+                }
+                if (currentYear >= 3 && (b.role === 'secondary' || b.role === 'lateral' || b.role === 'primary') && !b.isWeak) {
+                    b.hasFruit = true;
+                }
+            });
+
+            const trunk = branches.find(b => b.role === 'trunk');
+
+            // 2. 各整枝模式分年萌發邏輯
+            if (currentModeId === 'vase') {
+                // 【杯狀形邏輯：第1年定幹 → 第2年3主枝 → 第3年6副主枝 → 第4年12側枝】
+                const primaries = branches.filter(b => b.role === 'primary');
+                const secondaries = branches.filter(b => b.role === 'secondary');
+                const ts = Date.now();
+
+                if (primaries.length === 0) {
+                    // 階段 1：培育 3 主枝
+                    if (trunk && trunk.isPruned && trunk.lengthCm <= 75) {
+                        newBranches.push(createBranch({
+                            id: `v_p1_${ts}`, parentId: trunk.id, role: 'primary', label: '第一主枝（左，請調約45°並短截）',
+                            attachRatio: 0.92, angle: -34, lengthCm: 70, thickness: 8.5, yearBorn: currentYear
+                        }));
+                        newBranches.push(createBranch({
+                            id: `v_p2_${ts}`, parentId: trunk.id, role: 'primary', label: '第二主枝（右，請調約45°並短截）',
+                            attachRatio: 0.96, angle: 34, lengthCm: 70, thickness: 8.5, yearBorn: currentYear
+                        }));
+                        newBranches.push(createBranch({
+                            id: `v_p3_${ts}`, parentId: trunk.id, role: 'primary', label: '第三主枝（中央前向，請短截）',
+                            attachRatio: 0.88, angle: 2, lengthCm: 66, thickness: 8, yearBorn: currentYear
+                        }));
+                        feedbackMsg = '✅ <strong>定幹成功！</strong>60 cm 剪口下方長出 <strong>3 支強健主枝</strong>。請用「誘引器」將左右主枝調為約 45°，疏除下方多餘幼苗側枝，並用「剪定鋏」將 <strong>3 支主枝各自短截</strong>，以利明年抽出 6 副主枝！';
+                    } else {
+                        newBranches.push(createBranch({
+                            id: `v_bad_${ts}`, parentId: trunk.id, role: 'weak', label: '徒長競爭枝',
+                            attachRatio: 0.78, angle: 18, lengthCm: 45, thickness: 6, yearBorn: currentYear, isWeak: true
+                        }));
+                        feedbackMsg = '⚠️ <strong>錯過最佳定幹時機！</strong>第 1 年未於離地 60 cm 處短截主幹，頂芽優勢導致樹體過高，無法形成低矮開闊的杯狀三主枝。';
+                    }
+                } else {
+                    // 階段 2 & 3：檢查未分枝的 主枝(primary → 2副主枝) 與 副主枝(secondary → 2側枝)
+                    let sproutedSecCount = 0;
+                    let unprunedPrimaryCount = 0;
+
+                    primaries.forEach((p, idx) => {
+                        const childCount = branches.filter(c => c.parentId === p.id).length;
+                        if (childCount < 2) {
+                            if (p.isPruned) {
+                                const spread = Math.abs(p.angle) < 18 ? 14 : 19;
+                                newBranches.push(createBranch({
+                                    id: `v_sec1_${p.id}_${currentYear}_${idx}`, parentId: p.id, role: 'secondary',
+                                    label: '副主枝（請短截以促發2側枝）',
+                                    attachRatio: 0.86, angle: clampAngle(p.angle - spread), lengthCm: 56, thickness: 5.8,
+                                    yearBorn: currentYear, hasFruit: currentYear >= 3
+                                }));
+                                newBranches.push(createBranch({
+                                    id: `v_sec2_${p.id}_${currentYear}_${idx}`, parentId: p.id, role: 'secondary',
+                                    label: '副主枝（請短截以促發2側枝）',
+                                    attachRatio: 0.95, angle: clampAngle(p.angle + spread), lengthCm: 56, thickness: 5.8,
+                                    yearBorn: currentYear, hasFruit: currentYear >= 3
+                                }));
+                                sproutedSecCount += 2;
+                            } else {
+                                unprunedPrimaryCount++;
+                            }
+                        }
+                    });
+
+                    // 第 3 年短截副主枝後，第 4 年由副主枝各自長出 2 支側枝 (共 12 支側枝)
+                    let sproutedLatCount = 0;
+                    let unprunedSecCount = 0;
+
+                    secondaries.forEach((s, idx) => {
+                        const childCount = branches.filter(c => c.parentId === s.id).length;
+                        if (childCount < 2) {
+                            if (s.isPruned) {
+                                const latSpread = 12;
+                                newBranches.push(createBranch({
+                                    id: `v_lat1_${s.id}_${currentYear}_${idx}`, parentId: s.id, role: 'lateral',
+                                    label: '杯狀側枝（第4年結果枝）',
+                                    attachRatio: 0.84, angle: clampAngle(s.angle - latSpread), lengthCm: 34, thickness: 4,
+                                    yearBorn: currentYear, hasFruit: true
+                                }));
+                                newBranches.push(createBranch({
+                                    id: `v_lat2_${s.id}_${currentYear}_${idx}`, parentId: s.id, role: 'lateral',
+                                    label: '杯狀側枝（第4年結果枝）',
+                                    attachRatio: 0.94, angle: clampAngle(s.angle + latSpread), lengthCm: 34, thickness: 4,
+                                    yearBorn: currentYear, hasFruit: true
+                                }));
+                                sproutedLatCount += 2;
+                            } else {
+                                unprunedSecCount++;
+                            }
+                        }
+                    });
+
+                    // 統計推算目前與新增後的副主枝及最終側枝數量
+                    const allSecsAfter = secondaries.length + sproutedSecCount;
+                    const secIds = new Set([...secondaries.map(b => b.id), ...newBranches.filter(b => b.role === 'secondary').map(b => b.id)]);
+                    const finalLateralsAfter = [...branches, ...newBranches].filter(b => b.role === 'lateral' && secIds.has(b.parentId)).length;
+
+                    if (currentYear === 3) {
+                        if (unprunedPrimaryCount > 0) {
+                            feedbackMsg = `⚠️ <strong>仍有 ${unprunedPrimaryCount} 支主枝尚未短截！</strong>因頂芽優勢未打破，未短截的主枝未能抽生副主枝（目前副主枝共 ${allSecsAfter} 枝）。請先短截所有主枝／副主枝！`;
+                        } else {
+                            feedbackMsg = `🌿 <strong>第 3 年副主枝培育成功（共 ${allSecsAfter} 枝）！</strong>請使用「剪定鋏」將這 <strong>6 枝副主枝全數短截</strong>，推進至第 4 年即可各自再分出 2 支側枝，完成「12 支側枝」杯狀形！`;
+                        }
+                    } else {
+                        if (finalLateralsAfter >= 12) {
+                            feedbackMsg = '🍑 <strong>12 支側枝杯狀形大功告成！</strong>（3 主枝 → 6 副主枝 → 12 側枝）開闊的杯狀樹冠讓陽光均勻照射每一根結果枝，進入盛果期！';
+                        } else if (unprunedSecCount > 0) {
+                            feedbackMsg = `⚠️ <strong>第 3 年尚有 ${unprunedSecCount} 枝副主枝未短截！</strong>未短截的副主枝未抽生新側枝，目前僅有 <strong>${finalLateralsAfter} 支</strong>最終側枝（目標 12 支）。可按「復原」回到第 3 年完成短截！`;
+                        } else if (unprunedPrimaryCount > 0) {
+                            feedbackMsg = `⚠️ <strong>尚有主枝未短截！</strong>目前副主枝 ${allSecsAfter} 枝、最終側枝 ${finalLateralsAfter} 枝（目標 12 支）。`;
+                        } else {
+                            feedbackMsg = `🍑 <strong>已進入第 4 年結果期！</strong>目前擁有 ${allSecsAfter} 枝副主枝與 ${finalLateralsAfter} 支側枝。`;
+                        }
+                    }
+                }
+            } else if (currentModeId === 'opencenter') {
+                if (currentYear === 2) {
+                    if (trunk && !trunk.isPruned) {
+                        newBranches.push(createBranch({
+                            id: `oc_p3_${Date.now()}`, parentId: trunk.id, role: 'primary', label: '第三側主枝',
+                            attachRatio: 0.65, angle: -24, lengthCm: 48, thickness: 8, yearBorn: 2
+                        }));
+                        newBranches.push(createBranch({
+                            id: `oc_w_${Date.now()}`, parentId: trunk.id, role: 'weak', label: '中心過密枝',
+                            attachRatio: 0.78, angle: 14, lengthCm: 35, thickness: 5, yearBorn: 2, isWeak: true
+                        }));
+                        feedbackMsg = '👍 <strong>幼年期保留主幹策略正確！</strong>現在樹體已達適當階段（第 2 年），請使用「疏枝剪」剪除中央主幹上方過高部分，打開樹冠中心！';
+                    } else {
+                        feedbackMsg = '⚠️ <strong>開心形提醒：</strong>你在幼年期過早剪斷了中央主幹，樹勢略顯矮化。請繼續培育側主枝並疏除中心內向枝。';
+                    }
+                } else if (currentYear >= 3) {
+                    const primaries = branches.filter(b => b.role === 'primary');
+                    primaries.forEach(p => {
+                        if (branches.filter(c => c.parentId === p.id).length < 2) {
+                            newBranches.push(createBranch({
+                                id: `oc_s_${p.id}_${currentYear}`, parentId: p.id, role: 'secondary', label: '開心形側枝',
+                                attachRatio: 0.8, angle: clampAngle(p.angle + (p.angle > 0 ? 18 : -18)), lengthCm: 40, thickness: 5, yearBorn: currentYear, hasFruit: true
+                            }));
+                        }
+                    });
+                    feedbackMsg = (!trunk || trunk.isPruned)
+                        ? '🍎 <strong>開心形樹冠完成！</strong>中央無主幹的碗狀結構讓陽光直射樹心，結出紅潤飽滿的果實！'
+                        : '⚠️ <strong>中心仍顯鬱閉！</strong>中央主幹尚未疏除，建議使用「疏枝剪」移除中央主幹頂部以打開樹心。';
+                }
+            } else if (currentModeId === 'spindle' || currentModeId === 'conical') {
+                const isSpindle = currentModeId === 'spindle';
+                const leader = branches.find(b => b.role === 'leader' && !branches.some(c => c.parentId === b.id && c.role === 'leader')) || trunk;
+
+                if (leader && leader.isPruned) {
+                    newBranches.push(createBranch({
+                        id: `ld_${currentYear}_${Date.now()}`, parentId: leader.id, role: 'leader',
+                        label: `第 ${currentYear} 年代理主幹（新主枝）`,
+                        attachRatio: 0.98, angle: (currentYear % 2 === 0 ? 4 : -4), lengthCm: 55, thickness: 9, yearBorn: currentYear
+                    }));
+                    const sideAngle = isSpindle ? 28 : 42;
+                    newBranches.push(createBranch({
+                        id: `latL_${currentYear}_${Date.now()}`, parentId: leader.id, role: 'lateral',
+                        label: isSpindle ? '紡錘側枝（目標 30°）' : '斜生側主枝（左）',
+                        attachRatio: 0.85, angle: -sideAngle, lengthCm: isSpindle ? 36 : 46, thickness: 6, yearBorn: currentYear, hasFruit: currentYear >= 3
+                    }));
+                    newBranches.push(createBranch({
+                        id: `latR_${currentYear}_${Date.now()}`, parentId: leader.id, role: 'lateral',
+                        label: isSpindle ? '紡錘側枝（目標 30°）' : '斜生側主枝（右）',
+                        attachRatio: 0.78, angle: sideAngle, lengthCm: isSpindle ? 36 : 46, thickness: 6, yearBorn: currentYear, hasFruit: currentYear >= 3
+                    }));
+
+                    feedbackMsg = isSpindle
+                        ? `🍐 <strong>第 ${currentYear} 年代理主幹已確立！</strong>最上方枝條向上延伸為新主枝，請用誘引器確認下方側枝維持 <strong>30° 角</strong>斜生，並再次短截代理主幹。`
+                        : `🌰 <strong>第 ${currentYear} 年圓錐層次擴大！</strong>保留最上方枝條作為代理主幹，側主枝自然斜生，樹形正穩健向圓錐狀發展。`;
+                } else {
+                    newBranches.push(createBranch({
+                        id: `unpruned_${currentYear}_${Date.now()}`, parentId: leader.id, role: 'weak', label: '頂端徒長枝',
+                        attachRatio: 0.85, angle: 15, lengthCm: 40, thickness: 5, yearBorn: currentYear, isWeak: true
+                    }));
+                    feedbackMsg = '⚠️ <strong>未短截主幹/代理主幹！</strong>頂芽優勢持續向上衝高，導致中下段側枝數量不足，請使用「剪定鋏」在適當高度短截。';
+                }
+            } else if (currentModeId === 'round') {
+                if (trunk && trunk.isPruned) {
+                    [-52, -24, 22, 50].forEach((ang, i) => {
+                        if (branches.length < 12) {
+                            newBranches.push(createBranch({
+                                id: `rd_b_${currentYear}_${i}`, parentId: trunk.id, role: 'secondary', label: '圓頭均衡側枝',
+                                attachRatio: 0.85 + (i % 2) * 0.1, angle: ang, lengthCm: 36, thickness: 6, yearBorn: currentYear, hasFruit: currentYear >= 3
+                            }));
+                        }
+                    });
+                    newBranches.push(createBranch({
+                        id: `rd_weak_${currentYear}`, parentId: trunk.id, role: 'weak', label: '內部弱小枝（建議疏刪）',
+                        attachRatio: 0.65, angle: -8, lengthCm: 24, thickness: 3.5, yearBorn: currentYear, isWeak: true
+                    }));
+                    feedbackMsg = '🍊 <strong>圓頭樹冠飽滿成形！</strong>剪除頂端主枝後側枝均勻放射生長。請記得用「疏枝剪」修剪內部弱小枝，維持樹冠均衡與通風。';
+                } else {
+                    feedbackMsg = '💡 <strong>圓頭形操作提示：</strong>請使用「剪定鋏」剪去最頂端主枝，以刺激下方側枝萌發成圓頭狀！';
+                }
+            } else if (currentModeId === 'pergola') {
+                if (currentYear === 2 && trunk && trunk.isPruned) {
+                    newBranches.push(createBranch({
+                        id: `pg_armL_${Date.now()}`, parentId: trunk.id, role: 'primary', label: '左水平主枝（請誘引至 85°）',
+                        attachRatio: 0.96, angle: -55, lengthCm: 75, thickness: 8, yearBorn: 2
+                    }));
+                    newBranches.push(createBranch({
+                        id: `pg_armR_${Date.now()}`, parentId: trunk.id, role: 'primary', label: '右水平主枝（請誘引至 85°）',
+                        attachRatio: 0.96, angle: 55, lengthCm: 75, thickness: 8, yearBorn: 2
+                    }));
+                    feedbackMsg = '🍇 <strong>主枝已達棚架高度！</strong>請立刻使用「誘引與角度調整器」，將左右兩條主枝向下拉平至 <strong>85°~90°</strong> 貼合棚架鐵絲！';
+                } else if (currentYear >= 3) {
+                    const arms = branches.filter(b => b.role === 'primary');
+                    arms.forEach(arm => {
+                        newBranches.push(createBranch({
+                            id: `pg_f1_${arm.id}_${currentYear}`, parentId: arm.id, role: 'secondary', label: '結果母枝',
+                            attachRatio: 0.45, angle: arm.angle > 0 ? 15 : -15, lengthCm: 28, thickness: 5, yearBorn: currentYear, hasFruit: true
+                        }));
+                        newBranches.push(createBranch({
+                            id: `pg_f2_${arm.id}_${currentYear}`, parentId: arm.id, role: 'secondary', label: '結果母枝',
+                            attachRatio: 0.8, angle: arm.angle > 0 ? 20 : -20, lengthCm: 28, thickness: 5, yearBorn: currentYear, hasFruit: true
+                        }));
+                    });
+                    feedbackMsg = '🍇 <strong>棚架結果帶形成！</strong>水平牽引抑制了徒長，養分均勻分配至各結果母枝，葡萄果穗整齊下垂！';
+                } else {
+                    feedbackMsg = '⚠️ 請先在主幹接近頂部棚架處使用「剪定鋏」摘心，促發左右雙主枝！';
+                }
+            } else if (currentModeId === 'espalier') {
+                if (trunk) {
+                    newBranches.push(createBranch({
+                        id: `es_L2_${currentYear}`, parentId: trunk.id, role: 'primary', label: `第 ${currentYear} 層左主枝（請調至水平）`,
+                        attachRatio: 0.92, angle: -48, lengthCm: 52, thickness: 6, yearBorn: currentYear, hasFruit: currentYear >= 3
+                    }));
+                    newBranches.push(createBranch({
+                        id: `es_R2_${currentYear}`, parentId: trunk.id, role: 'primary', label: `第 ${currentYear} 層右主枝（請調至水平）`,
+                        attachRatio: 0.92, angle: 48, lengthCm: 52, thickness: 6, yearBorn: currentYear, hasFruit: currentYear >= 3
+                    }));
+                    feedbackMsg = `🧱 <strong>第 ${currentYear} 層水平枝長出！</strong>請用「誘引調整器」將新側枝平綁於籬壁鐵絲上（約 80°~90°）。`;
+                }
+            } else if (currentModeId === 'topiary') {
+                const parents = branches.filter(b => !b.isWeak);
+                parents.slice(0, 4).forEach((p, idx) => {
+                    newBranches.push(createBranch({
+                        id: `tp_dense_${currentYear}_${idx}_a`, parentId: p.id, role: 'secondary', label: '緻密分枝',
+                        attachRatio: 0.88, angle: clampAngle(p.angle - 25), lengthCm: 26, thickness: 4.5, yearBorn: currentYear
+                    }));
+                    newBranches.push(createBranch({
+                        id: `tp_dense_${currentYear}_${idx}_b`, parentId: p.id, role: 'secondary', label: '緻密分枝',
+                        attachRatio: 0.88, angle: clampAngle(p.angle + 25), lengthCm: 26, thickness: 4.5, yearBorn: currentYear
+                    }));
+                });
+                feedbackMsg = '✂️ <strong>分枝密度大幅提升！</strong>每次短截都促使側芽成倍萌發，請繼續修剪超出幾何虛線的突出枝條！';
+            }
+
+            branches.push(...newBranches);
+            if (feedbackMsg) setDoctorComment(feedbackMsg);
+
+            evaluatePlantHealth();
+            drawScene();
+        }
+
+        // ==========================================
+        // 7. 植物健康度、透光率與樹型符合度診斷引擎 (純函式共用)
+        // ==========================================
+        function computePlantDiagnostics(branchList, modeId, year) {
+            const weakCount = branchList.filter(b => b.isWeak).length;
+            const nonWeakCount = branchList.length - weakCount;
+            const trunk = branchList.find(b => b.role === 'trunk');
+
+            // 計算不同模式下的結構性預期枝數，避免正常 12 側枝杯狀形被誤判鬱閉
+            let expectedMax = 8;
+            if (modeId === 'vase') {
+                expectedMax = year === 1 ? 4 : year === 2 ? 4 : year === 3 ? 10 : 22;
+            } else if (modeId === 'topiary') {
+                expectedMax = 16;
+            } else if (year >= 3) {
+                expectedMax = 12;
+            }
+
+            const excessBranches = Math.max(0, nonWeakCount - expectedMax);
+            let light = Math.max(35, Math.min(98, 96 - weakCount * 14 - excessBranches * 4));
+            let vent = Math.max(30, Math.min(98, 94 - weakCount * 16 - excessBranches * 4.5));
+
+            if (modeId === 'opencenter' && year >= 3 && trunk && trunk.lengthCm > 75) {
+                light -= 25;
+                vent -= 25;
+            }
+
+            let score = 50;
+            if (weakCount === 0) score += 12;
+
+            let vaseCounts = null;
+            if (modeId === 'vase') {
+                const primaries = branchList.filter(b => b.role === 'primary');
+                const secondaries = branchList.filter(b => b.role === 'secondary');
+                const secIds = new Set(secondaries.map(s => s.id));
+                const finalLaterals = branchList.filter(b => b.role === 'lateral' && secIds.has(b.parentId));
+                const extraOnTrunk = branchList.filter(b => b.role === 'lateral' && b.parentId === 'trunk_main').length;
+                vaseCounts = { p: primaries.length, s: secondaries.length, l: finalLaterals.length };
+
+                score = 40;
+                if (weakCount === 0) score += 10;
+                if (year >= 2 && extraOnTrunk === 0) score += 5;
+                if (trunk && trunk.isPruned && trunk.lengthCm <= 75) score += 15;
+                if (primaries.length === 3) score += 8;
+
+                const outerPrimaries = primaries.filter(p => Math.abs(p.angle) >= 20);
+                outerPrimaries.forEach(p => {
+                    if (Math.abs(Math.abs(p.angle) - 45) <= 12) score += 3;
+                });
+
+                if (year >= 3) {
+                    score += Math.round(8 * Math.min(1, secondaries.length / 6));
+                } else {
+                    score += 4;
+                }
+                if (year >= 4) {
+                    score += Math.round(11 * Math.min(1, finalLaterals.length / 12));
+                } else {
+                    score += 4;
+                }
+            } else if (modeId === 'opencenter') {
+                if (year === 1 && trunk && !trunk.isPruned) score += 28;
+                if (year >= 2 && (!trunk || trunk.lengthCm <= 70 || trunk.isPruned)) score += 28;
+            } else if (modeId === 'spindle') {
+                if (trunk && trunk.isPruned) score += 16;
+                const laterals = branchList.filter(b => b.role === 'lateral');
+                laterals.slice(0, 4).forEach(l => {
+                    if (Math.abs(Math.abs(l.angle) - 30) <= 10) score += 5;
+                });
+            } else if (modeId === 'conical') {
+                if (trunk && trunk.isPruned) score += 16;
+                if (branchList.some(b => b.role === 'leader')) score += 18;
+            } else if (modeId === 'round') {
+                if (trunk && trunk.isPruned) score += 22;
+                if (weakCount === 0) score += 10;
+            } else if (modeId === 'pergola' || modeId === 'espalier') {
+                const arms = branchList.filter(b => b.role === 'primary');
+                arms.forEach(a => {
+                    if (Math.abs(a.angle) >= 72) score += 14;
+                });
+            } else if (modeId === 'topiary') {
+                const longBranches = branchList.filter(b => b.lengthCm > 55 && b.role !== 'trunk');
+                score = Math.max(40, 95 - longBranches.length * 15);
+            }
+
+            score = Math.max(20, Math.min(100, Math.round(score)));
+            light = Math.round(light);
+            vent = Math.round(vent);
+
+            return {
+                light,
+                vent,
+                score,
+                weakCount,
+                totalBranches: branchList.length,
+                vaseCounts,
+                hasDiseaseRisk: vent < 68 || light < 68
+            };
+        }
+
+        function evaluatePlantHealth() {
+            const diag = computePlantDiagnostics(branches, currentModeId, currentYear);
+
+            document.getElementById('val-light').textContent = `${diag.light}%`;
+            document.getElementById('bar-light').style.width = `${diag.light}%`;
+
+            document.getElementById('val-vent').textContent = `${diag.vent}%`;
+            document.getElementById('bar-vent').style.width = `${diag.vent}%`;
+
+            document.getElementById('val-score').textContent = `${diag.score}%`;
+            document.getElementById('bar-score').style.width = `${diag.score}%`;
+
+            if (currentModeId === 'vase' && diag.vaseCounts) {
+                document.getElementById('vase-cnt-p').textContent = `${diag.vaseCounts.p} / 3`;
+                document.getElementById('vase-cnt-s').textContent = `${diag.vaseCounts.s} / 6`;
+                document.getElementById('vase-cnt-l').textContent = `${diag.vaseCounts.l} / 12`;
+                document.getElementById('vase-cnt-l').className = diag.vaseCounts.l >= 12
+                    ? 'font-bold text-[#1b5e20]'
+                    : 'font-bold text-[#2d5a27]';
+            }
+
+            const warnBox = document.getElementById('disease-warning');
+            if (diag.hasDiseaseRisk) {
+                warnBox.classList.remove('hidden');
+            } else {
+                warnBox.classList.add('hidden');
+            }
+            return diag;
+        }
+
+        // ==========================================
+        // 8. Canvas 繪圖引擎 (共用：主畫布 + 縮圖牆 + PNG匯出)
+        // ==========================================
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            const rect = wrapper.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvasWidth = rect.width;
+            canvasHeight = rect.height;
+            canvas.width = canvasWidth * dpr;
+            canvas.height = canvasHeight * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawScene();
+        }
+
+        function renderTreeToContext(targetCtx, w, h, branchList, modeId, opts = {}) {
+            const {
+                showGuides = true,
+                hovered = null,
+                dragging = null,
+                currentToolName = 'heading',
+                compact = false
+            } = opts;
+
+            const mode = TRAINING_MODES[modeId] || TRAINING_MODES.vase;
+            const scale = (h * 0.72) / 180;
+            const groundY = h * 0.86;
+            const centerX = w / 2;
+
+            targetCtx.clearRect(0, 0, w, h);
+
+            // 背景漸層
+            const bgGrad = targetCtx.createLinearGradient(0, 0, 0, groundY);
+            bgGrad.addColorStop(0, '#fdfcf9');
+            bgGrad.addColorStop(1, '#f4f0e6');
+            targetCtx.fillStyle = bgGrad;
+            targetCtx.fillRect(0, 0, w, groundY);
+
+            // 環境山丘與土壤
+            targetCtx.fillStyle = '#ede8dc';
+            targetCtx.beginPath();
+            targetCtx.moveTo(0, groundY);
+            targetCtx.quadraticCurveTo(w * 0.25, groundY - 35 * (compact ? 0.5 : 1), w * 0.55, groundY);
+            targetCtx.quadraticCurveTo(w * 0.8, groundY - 25 * (compact ? 0.5 : 1), w, groundY);
+            targetCtx.fill();
+
+            const soilGrad = targetCtx.createLinearGradient(0, groundY, 0, h);
+            soilGrad.addColorStop(0, '#8d6e63');
+            soilGrad.addColorStop(1, '#5d4037');
+            targetCtx.fillStyle = soilGrad;
+            targetCtx.fillRect(0, groundY, w, h - groundY);
+
+            targetCtx.strokeStyle = '#689f38';
+            targetCtx.lineWidth = compact ? 2.5 : 4;
+            targetCtx.beginPath();
+            targetCtx.moveTo(0, groundY);
+            targetCtx.lineTo(w, groundY);
+            targetCtx.stroke();
+
+            // 高度刻度尺
+            if (!compact) {
+                targetCtx.fillStyle = '#795548';
+                targetCtx.font = '11px Inter, sans-serif';
+                targetCtx.textAlign = 'left';
+                for (let cm = 30; cm <= 180; cm += 30) {
+                    const y = groundY - cm * scale;
+                    targetCtx.strokeStyle = 'rgba(121, 85, 72, 0.25)';
+                    targetCtx.lineWidth = 1;
+                    targetCtx.beginPath();
+                    targetCtx.moveTo(12, y);
+                    targetCtx.lineTo(24, y);
+                    targetCtx.stroke();
+                    targetCtx.fillText(`${cm}cm`, 28, y + 4);
+                }
+            }
+
+            // 教學輔助線
+            if (showGuides) {
+                drawGuidesOnCtx(targetCtx, w, centerX, groundY, scale, mode, compact);
+            }
+
+            // 計算所有枝條座標 (在複本或原物件上更新座標)
+            const map = {};
+            branchList.forEach(b => map[b.id] = b);
+            branchList.forEach(b => {
+                if (!b.parentId || !map[b.parentId]) {
+                    b.x1 = centerX;
+                    b.y1 = groundY;
+                } else {
+                    const p = map[b.parentId];
+                    b.x1 = p.x1 + (p.x2 - p.x1) * b.attachRatio;
+                    b.y1 = p.y1 + (p.y2 - p.y1) * b.attachRatio;
+                }
+                const rad = (b.angle * Math.PI) / 180;
+                const pxLen = b.lengthCm * scale;
+                b.x2 = b.x1 + Math.sin(rad) * pxLen;
+                b.y2 = b.y1 - Math.cos(rad) * pxLen;
+            });
+
+            // 繪製每條枝條
+            const thicknessRatio = compact ? Math.max(0.55, w / 640) : 1;
+            branchList.forEach(b => drawSingleBranchOnCtx(targetCtx, b, mode, hovered, thicknessRatio, compact));
+
+            // 動態量角器
+            const activeAngleBranch = dragging || (currentToolName === 'bending' ? hovered : null);
+            if (!compact && activeAngleBranch && activeAngleBranch.role !== 'trunk') {
+                drawProtractorOnCtx(targetCtx, activeAngleBranch, mode.targetAngle);
+            }
+        }
+
+        function drawGuidesOnCtx(targetCtx, w, centerX, groundY, scale, mode, compact) {
+            targetCtx.save();
+            if (mode.has60cmLine) {
+                const y60 = groundY - 60 * scale;
+                targetCtx.strokeStyle = '#1976d2';
+                targetCtx.lineWidth = compact ? 1 : 1.5;
+                targetCtx.setLineDash([6, 5]);
+                targetCtx.beginPath();
+                targetCtx.moveTo(compact ? 14 : 65, y60);
+                targetCtx.lineTo(w - (compact ? 14 : 40), y60);
+                targetCtx.stroke();
+
+                if (!compact) {
+                    targetCtx.fillStyle = '#1565c0';
+                    targetCtx.font = 'bold 11px "Noto Sans TC", sans-serif';
+                    targetCtx.textAlign = 'right';
+                    targetCtx.fillText('✂️ 離地 60 cm 定幹基準線', w - 20, y60 - 6);
+                }
+            }
+
+            targetCtx.strokeStyle = 'rgba(76, 175, 80, 0.45)';
+            targetCtx.fillStyle = 'rgba(76, 175, 80, 0.05)';
+            targetCtx.lineWidth = compact ? 1.2 : 2;
+            targetCtx.setLineDash([8, 6]);
+
+            if (mode.id === 'vase' || mode.id === 'opencenter') {
+                targetCtx.beginPath();
+                targetCtx.moveTo(centerX - 150 * scale, groundY - 165 * scale);
+                targetCtx.quadraticCurveTo(centerX - 105 * scale, groundY - 65 * scale, centerX, groundY - 65 * scale);
+                targetCtx.quadraticCurveTo(centerX + 105 * scale, groundY - 65 * scale, centerX + 150 * scale, groundY - 165 * scale);
+                targetCtx.stroke();
+            } else if (mode.id === 'spindle') {
+                targetCtx.beginPath();
+                targetCtx.moveTo(centerX, groundY - 175 * scale);
+                targetCtx.lineTo(centerX - 65 * scale, groundY - 105 * scale);
+                targetCtx.lineTo(centerX - 50 * scale, groundY - 55 * scale);
+                targetCtx.lineTo(centerX + 50 * scale, groundY - 55 * scale);
+                targetCtx.lineTo(centerX + 65 * scale, groundY - 105 * scale);
+                targetCtx.closePath();
+                targetCtx.fill();
+                targetCtx.stroke();
+            } else if (mode.id === 'conical') {
+                targetCtx.beginPath();
+                targetCtx.moveTo(centerX, groundY - 180 * scale);
+                targetCtx.lineTo(centerX - 115 * scale, groundY - 50 * scale);
+                targetCtx.lineTo(centerX + 115 * scale, groundY - 50 * scale);
+                targetCtx.closePath();
+                targetCtx.fill();
+                targetCtx.stroke();
+            } else if (mode.id === 'round') {
+                targetCtx.beginPath();
+                targetCtx.arc(centerX, groundY - 105 * scale, 75 * scale, Math.PI * 0.85, Math.PI * 0.15, false);
+                targetCtx.fill();
+                targetCtx.stroke();
+            } else if (mode.id === 'pergola') {
+                const yRack = groundY - 145 * scale;
+                targetCtx.setLineDash([]);
+                targetCtx.strokeStyle = '#78909c';
+                targetCtx.lineWidth = compact ? 1.8 : 3;
+                targetCtx.beginPath();
+                targetCtx.moveTo(compact ? 14 : 40, yRack);
+                targetCtx.lineTo(w - (compact ? 14 : 40), yRack);
+                targetCtx.stroke();
+                if (!compact) {
+                    targetCtx.fillStyle = '#546e7a';
+                    targetCtx.font = 'bold 11px "Noto Sans TC", sans-serif';
+                    targetCtx.textAlign = 'right';
+                    targetCtx.fillText('🏗️ 水平棚架鐵絲網面（誘引目標：85°~90°）', w - 20, yRack - 8);
+                }
+            } else if (mode.id === 'espalier') {
+                targetCtx.setLineDash([4, 4]);
+                targetCtx.strokeStyle = '#78909c';
+                targetCtx.lineWidth = compact ? 1 : 1.5;
+                [55, 95, 135].forEach(hCm => {
+                    const yWire = groundY - hCm * scale;
+                    targetCtx.beginPath();
+                    targetCtx.moveTo(compact ? 16 : 50, yWire);
+                    targetCtx.lineTo(w - (compact ? 16 : 50), yWire);
+                    targetCtx.stroke();
+                });
+            } else if (mode.id === 'topiary') {
+                targetCtx.beginPath();
+                targetCtx.arc(centerX, groundY - 95 * scale, 65 * scale, 0, Math.PI * 2);
+                targetCtx.fill();
+                targetCtx.stroke();
+                if (!compact) {
+                    targetCtx.fillStyle = '#2e7d32';
+                    targetCtx.font = 'bold 11px "Noto Sans TC", sans-serif';
+                    targetCtx.textAlign = 'right';
+                    targetCtx.fillText('✂️ 請短截超出幾何圓框的突出枝條', w - 20, groundY - 165 * scale);
+                }
+            }
+            targetCtx.restore();
+        }
+
+        function drawSingleBranchOnCtx(targetCtx, b, mode, hovered, thicknessRatio, compact) {
+            const isHovered = hovered && hovered.id === b.id;
+            const lw = Math.max(1.5, b.thickness * thicknessRatio);
+
+            targetCtx.save();
+            targetCtx.lineCap = 'round';
+            targetCtx.strokeStyle = isHovered ? '#d84315' : (b.isWeak ? '#8d6e63' : '#5d4037');
+            targetCtx.lineWidth = isHovered ? lw + 3 : lw;
+
+            targetCtx.beginPath();
+            targetCtx.moveTo(b.x1, b.y1);
+            targetCtx.lineTo(b.x2, b.y2);
+            targetCtx.stroke();
+
+            if (isHovered) {
+                targetCtx.strokeStyle = 'rgba(255, 193, 7, 0.55)';
+                targetCtx.lineWidth = lw + 8;
+                targetCtx.beginPath();
+                targetCtx.moveTo(b.x1, b.y1);
+                targetCtx.lineTo(b.x2, b.y2);
+                targetCtx.stroke();
+            }
+
+            // 葉片
+            if (b.role !== 'trunk') {
+                const leafCount = Math.max(2, Math.floor(b.lengthCm / (compact ? 15 : 12)));
+                const lrX = compact ? 5 : 8;
+                const lrY = compact ? 3 : 4.5;
+                for (let i = 1; i <= leafCount; i++) {
+                    const t = i / (leafCount + 0.5);
+                    const lx = b.x1 + (b.x2 - b.x1) * t;
+                    const ly = b.y1 + (b.y2 - b.y1) * t;
+                    const side = i % 2 === 0 ? 1 : -1;
+
+                    targetCtx.fillStyle = b.isWeak ? '#aed581' : '#43a047';
+                    targetCtx.beginPath();
+                    targetCtx.ellipse(lx + side * (compact ? 4 : 7), ly - 2, lrX, lrY, (b.angle + side * 40) * Math.PI / 180, 0, Math.PI * 2);
+                    targetCtx.fill();
+                }
+            }
+
+            // 可萌發側芽點 (包含 trunk, leader, primary, secondary)
+            if (!compact && (b.role === 'trunk' || b.role === 'leader' || b.role === 'primary' || b.role === 'secondary')) {
+                [0.65, 0.85].forEach(ratio => {
+                    const bx = b.x1 + (b.x2 - b.x1) * ratio;
+                    const by = b.y1 + (b.y2 - b.y1) * ratio;
+                    targetCtx.fillStyle = '#e53935';
+                    targetCtx.beginPath();
+                    targetCtx.arc(bx, by, 3, 0, Math.PI * 2);
+                    targetCtx.fill();
+                });
+            }
+
+            // 剪口標記或頂芽
+            if (b.isPruned) {
+                targetCtx.strokeStyle = '#ffca28';
+                targetCtx.lineWidth = compact ? 1.8 : 2.5;
+                const s = compact ? 3.5 : 5;
+                targetCtx.beginPath();
+                targetCtx.moveTo(b.x2 - s, b.y2 - s * 0.6);
+                targetCtx.lineTo(b.x2 + s, b.y2 + s * 0.6);
+                targetCtx.stroke();
+            } else {
+                targetCtx.fillStyle = '#7cb342';
+                targetCtx.beginPath();
+                targetCtx.arc(b.x2, b.y2, compact ? 2.5 : 4, 0, Math.PI * 2);
+                targetCtx.fill();
+            }
+
+            // 果實
+            if (b.hasFruit && mode.fruitType !== 'none') {
+                const fx = b.x1 + (b.x2 - b.x1) * 0.65;
+                const fy = b.y1 + (b.y2 - b.y1) * 0.65 + (compact ? 5 : 9);
+                const fr = compact ? 4.5 : 7.5;
+                targetCtx.fillStyle = mode.fruitColor;
+                targetCtx.beginPath();
+                targetCtx.arc(fx, fy, fr, 0, Math.PI * 2);
+                targetCtx.fill();
+                if (!compact) {
+                    targetCtx.fillStyle = 'rgba(255,255,255,0.45)';
+                    targetCtx.beginPath();
+                    targetCtx.arc(fx - 2.5, fy - 2.5, 2.2, 0, Math.PI * 2);
+                    targetCtx.fill();
+                }
+            }
+
+            targetCtx.restore();
+        }
+
+        function drawProtractorOnCtx(targetCtx, b, targetAngle) {
+            targetCtx.save();
+            const radius = 48;
+            const absAngle = Math.round(Math.abs(b.angle));
+            const isRight = b.angle >= 0;
+
+            targetCtx.fillStyle = 'rgba(25, 118, 210, 0.14)';
+            targetCtx.strokeStyle = '#1976d2';
+            targetCtx.lineWidth = 1.5;
+            targetCtx.beginPath();
+            targetCtx.moveTo(b.x1, b.y1);
+            const startRad = -Math.PI / 2;
+            const endRad = startRad + (b.angle * Math.PI) / 180;
+            targetCtx.arc(b.x1, b.y1, radius, startRad, endRad, !isRight);
+            targetCtx.closePath();
+            targetCtx.fill();
+            targetCtx.stroke();
+
+            targetCtx.setLineDash([3, 3]);
+            targetCtx.beginPath();
+            targetCtx.moveTo(b.x1, b.y1);
+            targetCtx.lineTo(b.x1, b.y1 - radius - 10);
+            targetCtx.stroke();
+
+            const isMatch = Math.abs(absAngle - targetAngle) <= 6;
+            targetCtx.fillStyle = isMatch ? '#2e7d32' : '#1565c0';
+            targetCtx.font = 'bold 12px Inter, sans-serif';
+            targetCtx.textAlign = 'center';
+            targetCtx.fillText(`${absAngle}° ${isMatch ? '✓達標' : `(目標 ${targetAngle}°)`}`, b.x1 + (isRight ? 42 : -42), b.y1 - radius - 8);
+            targetCtx.restore();
+        }
+
+        function drawScene() {
+            if (!canvasWidth || !canvasHeight) return;
+            const showGuides = document.getElementById('toggle-guides').checked;
+            renderTreeToContext(ctx, canvasWidth, canvasHeight, branches, currentModeId, {
+                showGuides,
+                hovered: hoveredBranch,
+                dragging: draggingBranch,
+                currentToolName: currentTool,
+                compact: false
+            });
+            drawFallingAnimations();
+        }
+
+        function drawFallingAnimations() {
+            if (fallingBranches.length === 0) return;
+            for (let i = fallingBranches.length - 1; i >= 0; i--) {
+                const fb = fallingBranches[i];
+                fb.y += fb.vy;
+                fb.vy += 0.45;
+                fb.rot += fb.vRot;
+                fb.alpha -= 0.025;
+
+                if (fb.alpha <= 0) {
+                    fallingBranches.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = fb.alpha;
+                ctx.translate(fb.x, fb.y);
+                ctx.rotate(fb.rot);
+                ctx.strokeStyle = '#6d4c41';
+                ctx.lineWidth = fb.thickness;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(fb.dx, fb.dy);
+                ctx.stroke();
+                ctx.restore();
+            }
+            requestAnimationFrame(drawScene);
+        }
+
+        // ==========================================
+        // 9. 滑鼠與觸控互動事件處理
+        // ==========================================
+        function getPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        function pointToSegmentDist(px, py, x1, y1, x2, y2) {
+            const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+            if (l2 === 0) return { dist: Math.hypot(px - x1, py - y1), t: 0, projX: x1, projY: y1 };
+            let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+            t = Math.max(0, Math.min(1, t));
+            const projX = x1 + t * (x2 - x1);
+            const projY = y1 + t * (y2 - y1);
+            return { dist: Math.hypot(px - projX, py - projY), t, projX, projY };
+        }
+
+        function findHitBranch(px, py) {
+            for (let i = branches.length - 1; i >= 0; i--) {
+                const b = branches[i];
+                const res = pointToSegmentDist(px, py, b.x1, b.y1, b.x2, b.y2);
+                if (res.dist <= Math.max(14, b.thickness + 8)) {
+                    return { branch: b, t: res.t, projX: res.projX, projY: res.projY };
+                }
+            }
+            return null;
+        }
+
+        function handlePointerMove(e) {
+            const pos = getPointerPos(e);
+
+            if (draggingBranch) {
+                e.preventDefault();
+                const dx = pos.x - draggingBranch.x1;
+                const dy = draggingBranch.y1 - pos.y;
+                let newAngle = Math.atan2(dx, dy) * (180 / Math.PI);
+                newAngle = Math.max(-95, Math.min(95, newAngle));
+                draggingBranch.angle = newAngle;
+
+                evaluatePlantHealth();
+                drawScene();
+                return;
+            }
+
+            const hit = findHitBranch(pos.x, pos.y);
+            const tooltip = document.getElementById('hover-tooltip');
+
+            if (hit) {
+                hoveredBranch = hit.branch;
+                const b = hit.branch;
+                tooltip.classList.remove('hidden');
+                tooltip.style.left = `${Math.min(canvasWidth - 245, Math.max(10, pos.x + 14))}px`;
+                tooltip.style.top = `${Math.min(canvasHeight - 90, Math.max(10, pos.y - 10))}px`;
+
+                document.getElementById('tooltip-title').textContent = b.label;
+                if (currentTool === 'heading') {
+                    const cutCm = Math.round(b.lengthCm * hit.t);
+                    document.getElementById('tooltip-desc').textContent = `點擊可於此處（約 ${cutCm} cm）進行「短截」，打破頂芽優勢促使側芽萌發。`;
+                } else if (currentTool === 'thinning') {
+                    document.getElementById('tooltip-desc').textContent = b.role === 'trunk'
+                        ? '點擊可疏除主幹上部（適用於開心形中後期打開中心）。'
+                        : '點擊可從基部徹底「疏刪」整根枝條，提升內部透光率與通風。';
+                } else {
+                    document.getElementById('tooltip-desc').textContent = b.role === 'trunk'
+                        ? '主幹無法大幅彎曲，請拖曳側枝進行角度誘引。'
+                        : '按住並左右拖曳，調整側枝角度（目前：' + Math.round(Math.abs(b.angle)) + '°）。';
+                }
+            } else {
+                hoveredBranch = null;
+                tooltip.classList.add('hidden');
+            }
+            drawScene();
+        }
+
+        function handlePointerDown(e) {
+            const pos = getPointerPos(e);
+            const hit = findHitBranch(pos.x, pos.y);
+            if (!hit) return;
+
+            const b = hit.branch;
+
+            if (currentTool === 'bending') {
+                if (b.role === 'trunk') {
+                    showToast('💡 主幹需保持直立支撐，請拖曳側枝調整開張角度！');
+                    return;
+                }
+                saveHistory();
+                draggingBranch = b;
+            } else if (currentTool === 'heading') {
+                executeHeadingBack(b, hit.t, hit.projX, hit.projY);
+            } else if (currentTool === 'thinning') {
+                executeThinningOut(b);
+            }
+        }
+
+        function handlePointerUp() {
+            if (draggingBranch) {
+                const mode = TRAINING_MODES[currentModeId];
+                const absAng = Math.round(Math.abs(draggingBranch.angle));
+                if (Math.abs(absAng - mode.targetAngle) <= 6) {
+                    setDoctorComment(`🎯 <strong>角度誘引精準！</strong>已將「${draggingBranch.label}」調整至 <strong>${absAng}°</strong>，符合${mode.name.split('（')[0]}的理想開張角度！`);
+                }
+                draggingBranch = null;
+                drawScene();
+            }
+        }
+
+        function executeHeadingBack(b, t, cutX, cutY) {
+            const clampedT = Math.max(0.35, Math.min(0.88, t));
+            const oldLength = b.lengthCm;
+            const newLength = Math.round(oldLength * clampedT);
+
+            if (oldLength - newLength < 5) {
+                showToast('✂️ 已剪至頂端，請推進至下一年觀察側芽萌發！');
+                return;
+            }
+
+            saveHistory();
+
+            fallingBranches.push({
+                x: cutX, y: cutY,
+                dx: b.x2 - cutX, dy: b.y2 - cutY,
+                thickness: b.thickness * 0.85,
+                vy: 1, rot: 0, vRot: (Math.random() - 0.5) * 0.12, alpha: 1
+            });
+
+            b.lengthCm = newLength;
+            b.isPruned = true;
+            b.isWeak = false;
+
+            removeOrphanBranches();
+
+            if (b.role === 'trunk' && TRAINING_MODES[currentModeId].has60cmLine) {
+                if (Math.abs(newLength - 60) <= 10) {
+                    setDoctorComment(`✂️ <strong>完美定幹！</strong>你在離地 <strong>${newLength} cm</strong> 處短截主幹（標準為 60 cm）。頂芽生長素已中斷，請點擊右側「推進至第 ${Math.min(maxYear, currentYear + 1)} 年」觀察側芽萌發！`);
+                } else {
+                    setDoctorComment(`✂️ 已於 <strong>${newLength} cm</strong> 處短截主幹（建議參考藍色虛線離地 60 cm 處）。請推進至下一年觀察後續生長。`);
+                }
+            } else {
+                setDoctorComment(`✂️ <strong>已執行短截（Heading Back）：</strong>剪除「${b.label}」先端，打破頂芽優勢，剪口下方側芽將於明年萌發新枝！`);
+            }
+
+            showToast(`✂️ 已短截「${b.label}」（保留 ${newLength} cm）`);
+            evaluatePlantHealth();
+            drawScene();
+        }
+
+        function executeThinningOut(b) {
+            if (b.role === 'trunk') {
+                if (currentModeId === 'opencenter' && currentYear >= 2) {
+                    saveHistory();
+                    fallingBranches.push({
+                        x: (b.x1 + b.x2) / 2, y: (b.y1 + b.y2) / 2,
+                        dx: (b.x2 - b.x1) * 0.45, dy: (b.y2 - b.y1) * 0.45,
+                        thickness: b.thickness * 0.8, vy: 1, rot: 0, vRot: 0.08, alpha: 1
+                    });
+                    b.lengthCm = 55;
+                    b.isPruned = true;
+                    removeOrphanBranches();
+                    setDoctorComment('🪚 <strong>成功打開樹冠中心！</strong>已疏除開心形中央主幹上半部，陽光現在能直射樹冠內部，大幅降低病蟲害風險！');
+                    showToast('🪚 已疏除中央主幹上部，打開樹冠中心');
+                    evaluatePlantHealth();
+                    drawScene();
+                } else {
+                    showToast('⚠️ 不可從地面完全鋸斷主幹！若要定幹請使用「剪定鋏（短截）」。');
+                }
+                return;
+            }
+
+            saveHistory();
+
+            fallingBranches.push({
+                x: b.x1, y: b.y1,
+                dx: b.x2 - b.x1, dy: b.y2 - b.y1,
+                thickness: b.thickness,
+                vy: 1, rot: 0, vRot: (b.angle >= 0 ? 0.08 : -0.08), alpha: 1
+            });
+
+            const wasWeak = b.isWeak;
+            const removedLabel = b.label;
+            branches = branches.filter(item => item.id !== b.id);
+            removeOrphanBranches();
+
+            if (wasWeak) {
+                setDoctorComment(`🪚 <strong>精準疏刪！</strong>已從基部徹底移除「${removedLabel}」。疏刪不會刺激剪口亂長徒長枝，並顯著提升了樹冠透光率與通風指數！`);
+            } else {
+                setDoctorComment(`🪚 已從基部疏除「${removedLabel}」，樹冠內部空間變得更開闊通風。`);
+            }
+
+            showToast(`🪚 已從基部疏刪「${removedLabel}」`);
+            evaluatePlantHealth();
+            drawScene();
+        }
+
+        function removeOrphanBranches() {
+            let changed = true;
+            while (changed) {
+                changed = false;
+                const validIds = new Set(branches.map(b => b.id));
+                branches = branches.filter(b => {
+                    if (!b.parentId) return true;
+                    if (!validIds.has(b.parentId)) {
+                        changed = true;
+                        return false;
+                    }
+                    return true;
+                });
+            }
+        }
+
+        // ==========================================
+        // 10. 學生作品分享編碼、上傳與教師同畫面檢視牆
+        // ==========================================
+        function compactBranchesForShare(branchList) {
+            return branchList.map(b => ({
+                i: b.id,
+                p: b.parentId,
+                r: b.role,
+                l: b.label,
+                a: Number(b.attachRatio.toFixed(2)),
+                g: Number(b.angle.toFixed(1)),
+                c: Math.round(b.lengthCm),
+                t: Number(b.thickness.toFixed(1)),
+                y: b.yearBorn,
+                w: b.isWeak ? 1 : 0,
+                f: b.hasFruit ? 1 : 0,
+                pr: b.isPruned ? 1 : 0
+            }));
+        }
+
+        function expandSharedBranches(compactList) {
+            return (compactList || []).map(x => createBranch({
+                id: x.i || x.id,
+                parentId: x.p !== undefined ? x.p : x.parentId,
+                role: x.r || x.role || 'lateral',
+                label: x.l || x.label || '枝條',
+                attachRatio: x.a !== undefined ? x.a : (x.attachRatio || 1),
+                angle: x.g !== undefined ? x.g : (x.angle || 0),
+                lengthCm: x.c !== undefined ? x.c : (x.lengthCm || 40),
+                thickness: x.t !== undefined ? x.t : (x.thickness || 5),
+                yearBorn: x.y !== undefined ? x.y : (x.yearBorn || 1),
+                isWeak: Boolean(x.w !== undefined ? x.w : x.isWeak),
+                hasFruit: Boolean(x.f !== undefined ? x.f : x.hasFruit),
+                isPruned: Boolean(x.pr !== undefined ? x.pr : x.isPruned)
+            }));
+        }
+
+        function utf8ToBase64Url(str) {
+            const bytes = new TextEncoder().encode(str);
+            let bin = '';
+            bytes.forEach(b => bin += String.fromCharCode(b));
+            return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function base64UrlToUtf8(b64u) {
+            let b64 = b64u.replace(/-/g, '+').replace(/_/g, '/');
+            while (b64.length % 4) b64 += '=';
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return new TextDecoder().decode(bytes);
+        }
+
+        function buildCurrentSubmissionPayload() {
+            const name = document.getElementById('input-student-name').value.trim() || '未命名學生';
+            const seat = document.getElementById('input-student-seat').value.trim();
+            const className = document.getElementById('input-student-class').value.trim();
+            const note = document.getElementById('input-student-note').value.trim();
+            const diag = computePlantDiagnostics(branches, currentModeId, currentYear);
+
+            // 儲存個人資料方便下次填寫
+            localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify({ name, seat, className }));
+
+            return {
+                v: 1,
+                id: `sub_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                studentName: name,
+                seat,
+                className,
+                note,
+                modeId: currentModeId,
+                year: currentYear,
+                createdAt: new Date().toISOString(),
+                metrics: diag,
+                branches: compactBranchesForShare(branches)
+            };
+        }
+
+        function encodeSubmissionToken(payload) {
+            const compact = {
+                v: 1,
+                id: payload.id,
+                n: payload.studentName,
+                s: payload.seat,
+                c: payload.className,
+                nt: payload.note,
+                m: payload.modeId,
+                yr: payload.year,
+                ts: payload.createdAt,
+                b: payload.branches
+            };
+            return 'PRUNE1:' + utf8ToBase64Url(JSON.stringify(compact));
+        }
+
+        function decodeSubmissionObject(rawObj) {
+            if (!rawObj || typeof rawObj !== 'object') return null;
+            const modeId = rawObj.m || rawObj.modeId;
+            if (!TRAINING_MODES[modeId]) return null;
+            const year = Number(rawObj.yr || rawObj.year || 1);
+            const expandedBranches = expandSharedBranches(rawObj.b || rawObj.branches);
+            if (!expandedBranches.length) return null;
+
+            return {
+                v: 1,
+                id: rawObj.id || `sub_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                studentName: String(rawObj.n || rawObj.studentName || '學生').slice(0, 40),
+                seat: String(rawObj.s || rawObj.seat || '').slice(0, 20),
+                className: String(rawObj.c || rawObj.className || '').slice(0, 30),
+                note: String(rawObj.nt || rawObj.note || '').slice(0, 200),
+                modeId,
+                year,
+                createdAt: rawObj.ts || rawObj.createdAt || new Date().toISOString(),
+                metrics: computePlantDiagnostics(expandedBranches, modeId, year),
+                branches: compactBranchesForShare(expandedBranches)
+            };
+        }
+
+        function extractTokensFromText(text) {
+            const results = [];
+            const tokenRegex = /PRUNE1:([A-Za-z0-9\-_]+)/g;
+            let match;
+            while ((match = tokenRegex.exec(text)) !== null) {
+                try {
+                    const jsonStr = base64UrlToUtf8(match[1]);
+                    const obj = JSON.parse(jsonStr);
+                    const normalized = decodeSubmissionObject(obj);
+                    if (normalized) results.push(normalized);
+                } catch (e) {
+                    console.warn('無法解析分享碼', e);
+                }
+            }
+            // 也嘗試直接解析純 JSON
+            if (results.length === 0) {
+                try {
+                    const parsed = JSON.parse(text.trim());
+                    const arr = Array.isArray(parsed) ? parsed : (parsed.submissions || [parsed]);
+                    arr.forEach(item => {
+                        const norm = decodeSubmissionObject(item);
+                        if (norm) results.push(norm);
+                    });
+                } catch {}
+            }
+            return results;
+        }
+
+        function openShareModal() {
+            const savedProfile = JSON.parse(localStorage.getItem(STORAGE_KEY_PROFILE) || '{}');
+            if (savedProfile.name && !document.getElementById('input-student-name').value) {
+                document.getElementById('input-student-name').value = savedProfile.name;
+            }
+            if (savedProfile.seat && !document.getElementById('input-student-seat').value) {
+                document.getElementById('input-student-seat').value = savedProfile.seat;
+            }
+            if (savedProfile.className && !document.getElementById('input-student-class').value) {
+                document.getElementById('input-student-class').value = savedProfile.className;
+            }
+
+            const mode = TRAINING_MODES[currentModeId];
+            const diag = computePlantDiagnostics(branches, currentModeId, currentYear);
+
+            document.getElementById('share-summary-mode').textContent = mode.name;
+            document.getElementById('share-summary-year').textContent = `目前進度：第 ${currentYear} 年 ／ 總枝條數 ${diag.totalBranches} 支`;
+            document.getElementById('share-summary-metrics').innerHTML = `
+                <span class="px-2 py-0.5 rounded bg-[#fff8e1] text-[#f57f17] font-bold">☀️ 透光 ${diag.light}%</span>
+                <span class="px-2 py-0.5 rounded bg-[#e1f5fe] text-[#0277bd] font-bold">🍃 通風 ${diag.vent}%</span>
+                <span class="px-2 py-0.5 rounded bg-[#e8f5e9] text-[#2e7d32] font-bold">🎯 符合 ${diag.score}%</span>
+            `;
+            document.getElementById('share-summary-extra').textContent = (currentModeId === 'vase' && diag.vaseCounts)
+                ? `杯狀形結構：${diag.vaseCounts.p} 主枝 → ${diag.vaseCounts.s} 副主枝 → ${diag.vaseCounts.l} 側枝`
+                : '';
+
+            const btnText = document.getElementById('btn-submit-wall-text');
+            btnText.textContent = (serverAvailable || customSyncUrl)
+                ? '立即上傳至教師即時成果牆'
+                : '儲存至本機成果牆並產生分享碼';
+
+            refreshShareCodeOutput();
+            document.getElementById('modal-share').classList.remove('hidden');
+
+            // 繪製預覽畫布
+            requestAnimationFrame(() => {
+                const pCanvas = document.getElementById('share-preview-canvas');
+                const rect = pCanvas.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                pCanvas.width = rect.width * dpr;
+                pCanvas.height = rect.height * dpr;
+                const pCtx = pCanvas.getContext('2d');
+                pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                renderTreeToContext(pCtx, rect.width, rect.height, JSON.parse(JSON.stringify(branches)), currentModeId, {
+                    showGuides: document.getElementById('toggle-guides').checked,
+                    compact: true
+                });
+            });
+        }
+
+        function refreshShareCodeOutput() {
+            const payload = buildCurrentSubmissionPayload();
+            document.getElementById('share-code-output').value = encodeSubmissionToken(payload);
+            return payload;
+        }
+
+        ['input-student-name', 'input-student-seat', 'input-student-class', 'input-student-note'].forEach(id => {
+            document.getElementById(id).addEventListener('input', refreshShareCodeOutput);
+        });
+
+        async function submitToWallAndServer() {
+            const nameInput = document.getElementById('input-student-name');
+            if (!nameInput.value.trim()) {
+                nameInput.focus();
+                showToast('⚠️ 請先填寫學生姓名！');
+                return;
+            }
+            const payload = refreshShareCodeOutput();
+            upsertGallerySubmission(payload);
+
+            // 若有課堂伺服器或雲端同步網址，同時 POST 上傳
+            let syncedRemote = false;
+            const endpoint = getActiveApiEndpoint();
+            if (endpoint) {
+                try {
+                    const res = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (res.ok) syncedRemote = true;
+                } catch (err) {
+                    console.warn('遠端同步上傳失敗:', err);
+                }
+            }
+
+            closeModal('modal-share');
+            showToast(syncedRemote ? '✅ 已上傳至教師雲端／區網成果牆！' : '✅ 已儲存至成果牆！（可切換「大家成果牆」檢視）');
+        }
+
+        function copyShareCode() {
+            const payload = refreshShareCodeOutput();
+            const token = encodeSubmissionToken(payload);
+            navigator.clipboard?.writeText(token).then(() => {
+                showToast('📋 已複製作品分享碼！可貼到班級群組或作業區');
+            }).catch(() => {
+                document.getElementById('share-code-output').select();
+                document.execCommand('copy');
+                showToast('📋 已複製作品分享碼！');
+            });
+        }
+
+        function copyShareLink() {
+            const payload = refreshShareCodeOutput();
+            const token = encodeSubmissionToken(payload);
+            const url = new URL(window.location.href);
+            url.searchParams.set('share', token);
+            navigator.clipboard?.writeText(url.toString()).then(() => {
+                showToast('🔗 已複製專屬分享連結！老師點開即可檢視');
+            }).catch(() => {
+                prompt('請複製以下分享連結：', url.toString());
+            });
+        }
+
+        function downloadSubmissionJSON() {
+            const payload = refreshShareCodeOutput();
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            const safeName = (payload.seat ? payload.seat + '_' : '') + payload.studentName + '_' + payload.modeId;
+            a.href = URL.createObjectURL(blob);
+            a.download = `${safeName}.json`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+            showToast('💾 已下載作品 JSON 檔案');
+        }
+
+        function downloadSubmissionPNG() {
+            const payload = refreshShareCodeOutput();
+            const mode = TRAINING_MODES[payload.modeId];
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = 900;
+            outCanvas.height = 660;
+            const oCtx = outCanvas.getContext('2d');
+
+            // 白色外框卡片
+            oCtx.fillStyle = '#ffffff';
+            oCtx.fillRect(0, 0, 900, 660);
+
+            // 頂部標題欄
+            oCtx.fillStyle = '#233d28';
+            oCtx.fillRect(0, 0, 900, 82);
+            oCtx.fillStyle = '#ffffff';
+            oCtx.font = 'bold 24px "Noto Sans TC", sans-serif';
+            const titleText = `${payload.className ? payload.className + ' · ' : ''}${payload.seat ? payload.seat + '號 ' : ''}${payload.studentName}`;
+            oCtx.fillText(titleText, 28, 38);
+            oCtx.fillStyle = '#c8e6c9';
+            oCtx.font = '15px "Noto Sans TC", sans-serif';
+            oCtx.fillText(`${mode.name} ｜ 第 ${payload.year} 年 ｜ 透光 ${payload.metrics.light}% ｜ 通風 ${payload.metrics.vent}% ｜ 符合度 ${payload.metrics.score}%`, 28, 66);
+
+            // 中央樹圖
+            oCtx.save();
+            oCtx.translate(0, 82);
+            renderTreeToContext(oCtx, 900, 500, expandSharedBranches(payload.branches), payload.modeId, {
+                showGuides: true,
+                compact: false
+            });
+            oCtx.restore();
+
+            // 底部備註
+            oCtx.fillStyle = '#faf8f4';
+            oCtx.fillRect(0, 582, 900, 78);
+            oCtx.fillStyle = '#4a463d';
+            oCtx.font = '15px "Noto Sans TC", sans-serif';
+            const extra = (payload.modeId === 'vase' && payload.metrics.vaseCounts)
+                ? `杯狀形架構：${payload.metrics.vaseCounts.p} 主枝 → ${payload.metrics.vaseCounts.s} 副主枝 → ${payload.metrics.vaseCounts.l} 側枝   `
+                : '';
+            oCtx.fillText(extra + (payload.note ? `心得：${payload.note}` : '植物整枝修剪互動模擬實驗室 作品圖卡'), 28, 626);
+
+            const a = document.createElement('a');
+            a.href = outCanvas.toDataURL('image/png');
+            a.download = `${payload.studentName}_${payload.modeId}.png`;
+            a.click();
+            showToast('🖼️ 已匯出學生修剪成果圖卡 (.png)');
+        }
+
+        // ==========================================
+        // 11. 成果牆資料管理、篩選與渲染
+        // ==========================================
+        function loadLocalGallery() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_GALLERY);
+                const list = raw ? JSON.parse(raw) : [];
+                gallerySubmissions = Array.isArray(list) ? list : [];
+            } catch {
+                gallerySubmissions = [];
+            }
+            updateGalleryCountBadge();
+        }
+
+        function saveLocalGallery() {
+            localStorage.setItem(STORAGE_KEY_GALLERY, JSON.stringify(gallerySubmissions));
+            updateGalleryCountBadge();
+        }
+
+        function upsertGallerySubmission(sub) {
+            const idx = gallerySubmissions.findIndex(item => item.id === sub.id);
+            if (idx >= 0) {
+                gallerySubmissions[idx] = sub;
+            } else {
+                gallerySubmissions.unshift(sub);
+            }
+            saveLocalGallery();
+            if (!document.getElementById('gallery-view').classList.contains('hidden')) {
+                renderGalleryGrid();
+            }
+        }
+
+        function updateGalleryCountBadge() {
+            document.getElementById('gallery-count-badge').textContent = gallerySubmissions.length;
+            document.getElementById('gallery-total-text').textContent = `共 ${gallerySubmissions.length} 份作品`;
+        }
+
+        function toggleGalleryView(forceShow = null) {
+            const simView = document.getElementById('simulator-view');
+            const galView = document.getElementById('gallery-view');
+            const showGal = forceShow !== null ? forceShow : galView.classList.contains('hidden');
+
+            if (showGal) {
+                simView.classList.add('hidden');
+                galView.classList.remove('hidden');
+                galView.classList.add('flex');
+                populateGalleryModeFilter();
+                renderGalleryGrid();
+                if (getActiveApiEndpoint()) {
+                    refreshRemoteSubmissions(false);
+                    startSyncPolling();
+                }
+            } else {
+                galView.classList.add('hidden');
+                galView.classList.remove('flex');
+                simView.classList.remove('hidden');
+                stopSyncPolling();
+                resizeCanvas();
+            }
+        }
+
+        function populateGalleryModeFilter() {
+            const sel = document.getElementById('gallery-filter-mode');
+            const prev = sel.value;
+            sel.innerHTML = '<option value="all">全部樹型</option>';
+            Object.values(TRAINING_MODES).forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m.id;
+                opt.textContent = m.name;
+                sel.appendChild(opt);
+            });
+            sel.value = prev || 'all';
+        }
+
+        function setGalleryCols(cols) {
+            galleryCols = cols;
+            document.querySelectorAll('.gal-col-btn').forEach(btn => {
+                const c = Number(btn.dataset.cols);
+                btn.className = c === cols
+                    ? 'gal-col-btn px-2 py-0.5 rounded text-xs font-bold bg-[#2d5a27] text-white'
+                    : 'gal-col-btn px-2 py-0.5 rounded text-xs font-bold text-[#4a463d]';
+            });
+            renderGalleryGrid();
+        }
+
+        function getFilteredGalleryList() {
+            const q = document.getElementById('gallery-search').value.trim().toLowerCase();
+            const modeFilter = document.getElementById('gallery-filter-mode').value;
+            const sortBy = document.getElementById('gallery-sort').value;
+
+            let list = gallerySubmissions.filter(item => {
+                if (modeFilter !== 'all' && item.modeId !== modeFilter) return false;
+                if (q) {
+                    const text = `${item.studentName} ${item.seat} ${item.className} ${item.note}`.toLowerCase();
+                    if (!text.includes(q)) return false;
+                }
+                return true;
+            });
+
+            list.sort((a, b) => {
+                if (sortBy === 'scoreDesc') return (b.metrics?.score || 0) - (a.metrics?.score || 0);
+                if (sortBy === 'lightDesc') return (b.metrics?.light || 0) - (a.metrics?.light || 0);
+                if (sortBy === 'seatAsc') {
+                    return (`${a.seat}`.padStart(6, '0') + a.studentName).localeCompare(`${b.seat}`.padStart(6, '0') + b.studentName, 'zh-Hant');
+                }
+                return new Date(b.createdAt) - new Date(a.createdAt);
+            });
+            return list;
+        }
+
+        function renderGalleryGrid() {
+            const grid = document.getElementById('gallery-grid');
+            const emptyBox = document.getElementById('gallery-empty');
+            const list = getFilteredGalleryList();
+
+            const colClasses = {
+                2: 'grid-cols-1 md:grid-cols-2 gap-5',
+                3: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4',
+                4: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5',
+                5: 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3'
+            };
+            grid.className = `grid ${colClasses[galleryCols] || colClasses[3]}`;
+
+            if (gallerySubmissions.length === 0) {
+                emptyBox.classList.remove('hidden');
+                grid.innerHTML = '';
+                return;
+            }
+            emptyBox.classList.add('hidden');
+
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-xs text-[#666155] border border-[#e2ddd0]">找不到符合篩選條件的學生作品</div>`;
+                return;
+            }
+
+            const showGuides = document.getElementById('gallery-show-guides').checked;
+            grid.innerHTML = '';
+
+            list.forEach(item => {
+                const mode = TRAINING_MODES[item.modeId] || TRAINING_MODES.vase;
+                const diag = item.metrics || computePlantDiagnostics(expandSharedBranches(item.branches), item.modeId, item.year);
+                const isSelected = selectedCompareIds.has(item.id);
+                const timeStr = new Date(item.createdAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+
+                const vaseTag = (item.modeId === 'vase' && diag.vaseCounts)
+                    ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${diag.vaseCounts.l >= 12 ? 'bg-[#e8f5e9] text-[#1b5e20] border border-[#a5d6a7]' : 'bg-[#fff3e0] text-[#e65100] border border-[#ffcc80]'}">
+                        ${diag.vaseCounts.p}主→${diag.vaseCounts.s}副→${diag.vaseCounts.l}側枝
+                       </span>`
+                    : `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#f2efe9] text-[#5c5649]">共 ${diag.totalBranches} 枝</span>`;
+
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-2xl border shadow-sm overflow-hidden flex flex-col transition ${isSelected ? 'border-[#1565c0] ring-2 ring-[#90caf9]' : 'border-[#e2ddd0]'}`;
+                card.innerHTML = `
+                    <div class="px-3.5 py-2.5 bg-[#faf8f4] border-b border-[#ebe6da] flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${item.seat ? `<span class="px-1.5 py-0.5 rounded bg-[#233d28] text-white text-[10px] font-bold">${escapeHtml(item.seat)}</span>` : ''}
+                                <span class="font-bold text-sm text-[#233d28] truncate">${escapeHtml(item.studentName)}</span>
+                                ${item.className ? `<span class="text-[11px] text-[#666155]">(${escapeHtml(item.className)})</span>` : ''}
+                            </div>
+                            <div class="text-[11px] text-[#5c5649] mt-0.5 flex flex-wrap items-center gap-1.5">
+                                <span class="font-semibold text-[#2d5a27]">${mode.name.split('（')[0]}</span>
+                                <span>· 第 ${item.year} 年</span>
+                                <span>· ${timeStr}</span>
+                            </div>
+                        </div>
+                        <label class="inline-flex items-center gap-1 cursor-pointer shrink-0 text-[11px] text-[#1565c0] font-semibold">
+                            <input type="checkbox" ${isSelected ? 'checked' : ''} onchange="toggleCompareSelect('${item.id}')" class="rounded w-3.5 h-3.5 text-[#1565c0]">
+                            <span>對比</span>
+                        </label>
+                    </div>
+
+                    <div class="relative bg-[#fdfcf9] cursor-pointer" onclick="openDetailModal('${item.id}')">
+                        <canvas id="gal-canvas-${item.id}" class="w-full h-52 block"></canvas>
+                        ${diag.hasDiseaseRisk ? `<span class="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-[#fff3e0]/95 border border-[#ffcc80] text-[10px] text-[#e65100] font-bold">⚠️ 鬱閉預警</span>` : ''}
+                    </div>
+
+                    <div class="p-3 space-y-2 text-xs flex-1 flex flex-col justify-between">
+                        <div class="space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-1">
+                                ${vaseTag}
+                                <span class="text-[11px] font-bold ${diag.score >= 85 ? 'text-[#2e7d32]' : diag.score >= 65 ? 'text-[#ef6c00]' : 'text-[#b71c1c]'}">
+                                    符合度 ${diag.score}%
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-1.5 text-center text-[11px]">
+                                <div class="bg-[#fffde7] rounded-lg py-1 border border-[#fff59d]">☀️ ${diag.light}%</div>
+                                <div class="bg-[#e1f5fe] rounded-lg py-1 border border-[#b3e5fc]">🍃 ${diag.vent}%</div>
+                                <div class="bg-[#e8f5e9] rounded-lg py-1 border border-[#c8e6c9]">🎯 ${diag.score}%</div>
+                            </div>
+                            ${item.note ? `<p class="text-[11px] text-[#5c5649] line-clamp-2 bg-[#faf8f4] p-1.5 rounded-lg border border-[#ebe6da]">💬 ${escapeHtml(item.note)}</p>` : ''}
+                        </div>
+
+                        <div class="flex items-center gap-1.5 pt-1 border-t border-[#ebe6da]">
+                            <button onclick="openDetailModal('${item.id}')" class="flex-1 py-1.5 rounded-lg bg-[#f2efe9] hover:bg-[#e5e0d5] text-[#2c352d] text-[11px] font-bold">🔍 放大檢視</button>
+                            <button onclick="loadSubmissionIntoSimulator('${item.id}')" class="flex-1 py-1.5 rounded-lg bg-[#eef4ed] hover:bg-[#dcead9] text-[#2d5a27] text-[11px] font-bold border border-[#cde0cb]">🔬 載入示範</button>
+                            <button onclick="deleteSubmission('${item.id}')" title="移除作品" class="px-2 py-1.5 rounded-lg bg-[#fdecea] hover:bg-[#fadbd8] text-[#b71c1c] text-[11px] font-bold">🗑️</button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+
+                // 繪製縮圖 Canvas
+                requestAnimationFrame(() => {
+                    const c = document.getElementById(`gal-canvas-${item.id}`);
+                    if (!c) return;
+                    const rect = c.getBoundingClientRect();
+                    const dpr = window.devicePixelRatio || 1;
+                    const w = rect.width || 300;
+                    const h = rect.height || 208;
+                    c.width = w * dpr;
+                    c.height = h * dpr;
+                    const cCtx = c.getContext('2d');
+                    cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    renderTreeToContext(cCtx, w, h, expandSharedBranches(item.branches), item.modeId, {
+                        showGuides,
+                        compact: true
+                    });
+                });
+            });
+        }
+
+        function toggleCompareSelect(id) {
+            if (selectedCompareIds.has(id)) {
+                selectedCompareIds.delete(id);
+            } else {
+                if (selectedCompareIds.size >= 4) {
+                    showToast('⚠️ 並列對比一次最多選擇 4 位學生作品');
+                    renderGalleryGrid();
+                    return;
+                }
+                selectedCompareIds.add(id);
+            }
+            document.getElementById('compare-count').textContent = selectedCompareIds.size;
+            document.getElementById('btn-compare-selected').disabled = selectedCompareIds.size < 2;
+            renderGalleryGrid();
+        }
+
+        function openCompareModal() {
+            const items = gallerySubmissions.filter(s => selectedCompareIds.has(s.id));
+            if (items.length < 2) return;
+
+            document.getElementById('detail-modal-title').textContent = `⚖️ 並列比較模式（共 ${items.length} 位學生作品）`;
+            const body = document.getElementById('detail-modal-body');
+            body.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-${items.length <= 2 ? 2 : items.length} gap-4">` +
+                items.map(item => {
+                    const mode = TRAINING_MODES[item.modeId];
+                    const diag = item.metrics || computePlantDiagnostics(expandSharedBranches(item.branches), item.modeId, item.year);
+                    return `
+                        <div class="bg-[#faf8f4] rounded-2xl border border-[#e2ddd0] overflow-hidden flex flex-col">
+                            <div class="p-3 bg-[#233d28] text-white">
+                                <div class="font-bold text-sm">${item.seat ? item.seat + '號 ' : ''}${escapeHtml(item.studentName)}</div>
+                                <div class="text-[11px] text-[#c8e6c9]">${mode.name.split('（')[0]} · 第 ${item.year} 年</div>
+                            </div>
+                            <canvas id="cmp-canvas-${item.id}" class="w-full h-64 bg-white border-b border-[#ebe6da]"></canvas>
+                            <div class="p-3 text-xs space-y-1.5">
+                                <div class="flex justify-between"><span>☀️ 樹冠透光率</span><strong>${diag.light}%</strong></div>
+                                <div class="flex justify-between"><span>🍃 通風指數</span><strong>${diag.vent}%</strong></div>
+                                <div class="flex justify-between"><span>🎯 樹型符合度</span><strong>${diag.score}%</strong></div>
+                                <div class="flex justify-between"><span>🌿 總枝條／弱枝</span><strong>${diag.totalBranches} 枝（弱枝 ${diag.weakCount}）</strong></div>
+                                ${diag.vaseCounts ? `<div class="flex justify-between text-[#2d5a27]"><span>杯狀層級</span><strong>${diag.vaseCounts.p}主 → ${diag.vaseCounts.s}副 → ${diag.vaseCounts.l}側</strong></div>` : ''}
+                                ${item.note ? `<div class="pt-1 border-t border-[#ebe6da] text-[11px] text-[#5c5649]">💬 ${escapeHtml(item.note)}</div>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('') + `</div>`;
+
+            document.getElementById('modal-detail').classList.remove('hidden');
+
+            requestAnimationFrame(() => {
+                items.forEach(item => {
+                    const c = document.getElementById(`cmp-canvas-${item.id}`);
+                    if (!c) return;
+                    const rect = c.getBoundingClientRect();
+                    const dpr = window.devicePixelRatio || 1;
+                    c.width = rect.width * dpr;
+                    c.height = rect.height * dpr;
+                    const cCtx = c.getContext('2d');
+                    cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    renderTreeToContext(cCtx, rect.width, rect.height, expandSharedBranches(item.branches), item.modeId, {
+                        showGuides: true,
+                        compact: true
+                    });
+                });
+            });
+        }
+
+        function openDetailModal(id) {
+            const item = gallerySubmissions.find(s => s.id === id);
+            if (!item) return;
+            const mode = TRAINING_MODES[item.modeId];
+            const expanded = expandSharedBranches(item.branches);
+            const diag = computePlantDiagnostics(expanded, item.modeId, item.year);
+
+            document.getElementById('detail-modal-title').textContent = `🔍 ${item.seat ? item.seat + '號 ' : ''}${item.studentName} — ${mode.name}`;
+            const body = document.getElementById('detail-modal-body');
+
+            const branchRows = expanded.map(b => `
+                <tr class="border-b border-[#ebe6da] text-[11px]">
+                    <td class="py-1.5 px-2 font-medium">${escapeHtml(b.label)}</td>
+                    <td class="py-1.5 px-2">${b.role}</td>
+                    <td class="py-1.5 px-2">${Math.round(b.lengthCm)} cm</td>
+                    <td class="py-1.5 px-2">${Math.round(Math.abs(b.angle))}°</td>
+                    <td class="py-1.5 px-2">${b.isPruned ? '✂️ 已短截' : '未短截'}${b.isWeak ? ' / ⚠️弱枝' : ''}</td>
+                </tr>
+            `).join('');
+
+            body.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div class="lg:col-span-7">
+                        <canvas id="detail-canvas" class="w-full h-[420px] rounded-2xl border border-[#e2ddd0] bg-white"></canvas>
+                    </div>
+                    <div class="lg:col-span-5 space-y-3 text-xs">
+                        <div class="p-3.5 rounded-xl bg-[#faf8f4] border border-[#ebe6da] space-y-2">
+                            <div class="font-bold text-sm text-[#233d28]">${escapeHtml(item.studentName)} ${item.className ? `（${escapeHtml(item.className)}）` : ''}</div>
+                            <div>樹型模式：<strong>${mode.name}</strong> ｜ 模擬階段：<strong>第 ${item.year} 年</strong></div>
+                            <div class="grid grid-cols-3 gap-2 pt-1 text-center font-bold">
+                                <div class="p-2 rounded-lg bg-[#fffde7]">☀️ 透光 ${diag.light}%</div>
+                                <div class="p-2 rounded-lg bg-[#e1f5fe]">🍃 通風 ${diag.vent}%</div>
+                                <div class="p-2 rounded-lg bg-[#e8f5e9]">🎯 符合 ${diag.score}%</div>
+                            </div>
+                            ${diag.vaseCounts ? `<div class="p-2 rounded-lg bg-[#eef4ed] text-[#1e3a1c] font-bold">杯狀形枝條層級：${diag.vaseCounts.p} 主枝 → ${diag.vaseCounts.s} 副主枝 → ${diag.vaseCounts.l} 最終側枝</div>` : ''}
+                            ${item.note ? `<div class="p-2 rounded-lg bg-white border border-[#ebe6da] text-[#4a463d]">💬 學生心得：${escapeHtml(item.note)}</div>` : ''}
+                        </div>
+
+                        <div class="border border-[#ebe6da] rounded-xl overflow-hidden">
+                            <div class="px-3 py-2 bg-[#f2efe9] font-bold text-[#2c352d]">枝條結構明細（共 ${expanded.length} 枝）</div>
+                            <div class="max-h-48 overflow-y-auto">
+                                <table class="w-full text-left">
+                                    <thead class="bg-[#faf8f4] text-[10px] text-[#666155]">
+                                        <tr><th class="py-1 px-2">名稱</th><th class="py-1 px-2">層級</th><th class="py-1 px-2">長度</th><th class="py-1 px-2">角度</th><th class="py-1 px-2">狀態</th></tr>
+                                    </thead>
+                                    <tbody>${branchRows}</tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <button onclick="loadSubmissionIntoSimulator('${item.id}'); closeModal('modal-detail');" class="w-full py-2.5 rounded-xl bg-[#2d5a27] hover:bg-[#1e3f1a] text-white font-bold text-xs shadow">
+                            🔬 將此樹型載入主模擬器（進行課堂講解／示範修正）
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('modal-detail').classList.remove('hidden');
+
+            requestAnimationFrame(() => {
+                const c = document.getElementById('detail-canvas');
+                const rect = c.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                c.width = rect.width * dpr;
+                c.height = rect.height * dpr;
+                const cCtx = c.getContext('2d');
+                cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                renderTreeToContext(cCtx, rect.width, rect.height, expanded, item.modeId, {
+                    showGuides: true,
+                    compact: false
+                });
+            });
+        }
+
+        function loadSubmissionIntoSimulator(id) {
+            const item = gallerySubmissions.find(s => s.id === id);
+            if (!item) return;
+
+            const mode = TRAINING_MODES[item.modeId] || TRAINING_MODES.vase;
+            currentCategory = mode.category;
+            currentModeId = mode.id;
+            switchCategory(currentCategory, false);
+
+            currentYear = item.year;
+            historyStack = [];
+            fallingBranches = [];
+            branches = expandSharedBranches(item.branches);
+
+            updateUIForMode();
+            evaluatePlantHealth();
+            setDoctorComment(`👨‍🏫 <strong>課堂示範載入：</strong>目前顯示 <strong>${escapeHtml(item.studentName)}</strong> 的「${mode.name}（第 ${item.year} 年）」修剪成果，老師可直接操作剪定鋏、疏枝剪或誘引器進行示範講評！`);
+
+            toggleGalleryView(false);
+            showToast(`🔬 已載入 ${item.studentName} 的樹型作品`);
+        }
+
+        async function deleteSubmission(id) {
+            if (!confirm('確定要從成果牆移除這筆作品嗎？')) return;
+            gallerySubmissions = gallerySubmissions.filter(s => s.id !== id);
+            selectedCompareIds.delete(id);
+            document.getElementById('compare-count').textContent = selectedCompareIds.size;
+            document.getElementById('btn-compare-selected').disabled = selectedCompareIds.size < 2;
+            saveLocalGallery();
+            renderGalleryGrid();
+
+            if (serverAvailable) {
+                fetch(`/api/submissions?id=${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+            }
+        }
+
+        async function clearAllGallery() {
+            if (gallerySubmissions.length === 0) return;
+            if (!confirm('確定要清空成果牆上的所有作品嗎？')) return;
+            gallerySubmissions = [];
+            selectedCompareIds.clear();
+            document.getElementById('compare-count').textContent = '0';
+            document.getElementById('btn-compare-selected').disabled = true;
+            saveLocalGallery();
+            renderGalleryGrid();
+
+            if (serverAvailable) {
+                fetch('/api/submissions/clear', { method: 'POST' }).catch(() => {});
+            }
+        }
+
+        // ==========================================
+        // 12. 匯入、範例與 CSV 匯出
+        // ==========================================
+        function openImportModal() {
+            document.getElementById('import-text-area').value = '';
+            document.getElementById('modal-import').classList.remove('hidden');
+        }
+
+        function importFromTextArea() {
+            const text = document.getElementById('import-text-area').value;
+            const parsed = extractTokensFromText(text);
+            if (parsed.length === 0) {
+                showToast('⚠️ 未偵測到有效的 PRUNE1:... 分享碼或 JSON');
+                return;
+            }
+            parsed.forEach(upsertGallerySubmission);
+            closeModal('modal-import');
+            showToast(`✅ 成功匯入 ${parsed.length} 份學生作品！`);
+        }
+
+        function importFromFiles(fileList) {
+            if (!fileList || fileList.length === 0) return;
+            let loaded = 0;
+            let pending = fileList.length;
+
+            Array.from(fileList).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    try {
+                        const found = extractTokensFromText(reader.result);
+                        found.forEach(item => {
+                            upsertGallerySubmission(item);
+                            loaded++;
+                        });
+                    } catch {}
+                    pending--;
+                    if (pending === 0) {
+                        document.getElementById('import-file-input').value = '';
+                        closeModal('modal-import');
+                        showToast(loaded > 0 ? `✅ 已批次匯入 ${loaded} 份作品檔案！` : '⚠️ 檔案格式無法辨識');
+                    }
+                };
+                reader.readAsText(file, 'utf-8');
+            });
+        }
+
+        function exportGalleryCSV() {
+            if (gallerySubmissions.length === 0) {
+                showToast('⚠️ 成果牆目前沒有作品可匯出');
+                return;
+            }
+            const headers = ['座號', '姓名', '班級', '整枝樹型', '年數', '總枝條數', '弱枝數', '透光率(%)', '通風指數(%)', '符合度(%)', '杯狀層級(主/副/側)', '心得備註', '上傳時間'];
+            const rows = gallerySubmissions.map(s => {
+                const mode = TRAINING_MODES[s.modeId] || { name: s.modeId };
+                const d = s.metrics || {};
+                const vc = d.vaseCounts ? `${d.vaseCounts.p}/${d.vaseCounts.s}/${d.vaseCounts.l}` : '-';
+                return [s.seat, s.studentName, s.className, mode.name, s.year, d.totalBranches, d.weakCount, d.light, d.vent, d.score, vc, s.note, s.createdAt]
+                    .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+            });
+            const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `植物整枝修剪成果統計_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+            showToast('📊 已匯出班級修剪成績 CSV');
+        }
+
+        function loadDemoSubmissions() {
+            // 1. 完美 12 側枝杯狀形
+            const idealVase = [
+                createBranch({ id: 'trunk_main', parentId: null, role: 'trunk', label: '中央主幹', attachRatio: 0, angle: 0, lengthCm: 60, thickness: 18, yearBorn: 1, isPruned: true }),
+                createBranch({ id: 'p1', parentId: 'trunk_main', role: 'primary', label: '第一主枝', attachRatio: 0.92, angle: -44, lengthCm: 56, thickness: 12, yearBorn: 2, isPruned: true }),
+                createBranch({ id: 'p2', parentId: 'trunk_main', role: 'primary', label: '第二主枝', attachRatio: 0.96, angle: 44, lengthCm: 56, thickness: 12, yearBorn: 2, isPruned: true }),
+                createBranch({ id: 'p3', parentId: 'trunk_main', role: 'primary', label: '第三主枝', attachRatio: 0.88, angle: 2, lengthCm: 52, thickness: 11, yearBorn: 2, isPruned: true }),
+                createBranch({ id: 's1', parentId: 'p1', role: 'secondary', label: '副主枝', attachRatio: 0.86, angle: -63, lengthCm: 44, thickness: 7.5, yearBorn: 3, isPruned: true }),
+                createBranch({ id: 's2', parentId: 'p1', role: 'secondary', label: '副主枝', attachRatio: 0.95, angle: -25, lengthCm: 44, thickness: 7.5, yearBorn: 3, isPruned: true }),
+                createBranch({ id: 's3', parentId: 'p2', role: 'secondary', label: '副主枝', attachRatio: 0.86, angle: 25, lengthCm: 44, thickness: 7.5, yearBorn: 3, isPruned: true }),
+                createBranch({ id: 's4', parentId: 'p2', role: 'secondary', label: '副主枝', attachRatio: 0.95, angle: 63, lengthCm: 44, thickness: 7.5, yearBorn: 3, isPruned: true }),
+                createBranch({ id: 's5', parentId: 'p3', role: 'secondary', label: '副主枝', attachRatio: 0.86, angle: -12, lengthCm: 42, thickness: 7.5, yearBorn: 3, isPruned: true }),
+                createBranch({ id: 's6', parentId: 'p3', role: 'secondary', label: '副主枝', attachRatio: 0.95, angle: 16, lengthCm: 42, thickness: 7.5, yearBorn: 3, isPruned: true }),
+                ...['s1', 's2', 's3', 's4', 's5', 's6'].flatMap((sid, i) => {
+                    const angs = [[-75, -51], [-37, -13], [13, 37], [51, 75], [-24, 0], [4, 28]][i];
+                    return [
+                        createBranch({ id: `l_${sid}_1`, parentId: sid, role: 'lateral', label: '杯狀側枝', attachRatio: 0.84, angle: angs[0], lengthCm: 34, thickness: 4, yearBorn: 4, hasFruit: true }),
+                        createBranch({ id: `l_${sid}_2`, parentId: sid, role: 'lateral', label: '杯狀側枝', attachRatio: 0.94, angle: angs[1], lengthCm: 34, thickness: 4, yearBorn: 4, hasFruit: true })
+                    ];
+                })
+            ];
+
+            // 2. 第3年忘記短截部分副主枝的杯狀形 (僅長出 6 側枝示範對照)
+            const partialVase = idealVase.slice(0, 16).map((b, idx) =>
+                (idx >= 7 && idx <= 9) ? { ...b, isPruned: false } : b
+            );
+
+            // 3. 開心形成功作品
+            const openCenter = [
+                createBranch({ id: 'trunk_main', parentId: null, role: 'trunk', label: '中央主幹(已疏除上部)', attachRatio: 0, angle: 0, lengthCm: 55, thickness: 18, yearBorn: 1, isPruned: true }),
+                createBranch({ id: 'oc1', parentId: 'trunk_main', role: 'primary', label: '第一側主枝', attachRatio: 0.65, angle: -46, lengthCm: 66, thickness: 11, yearBorn: 1, hasFruit: true }),
+                createBranch({ id: 'oc2', parentId: 'trunk_main', role: 'primary', label: '第二側主枝', attachRatio: 0.78, angle: 44, lengthCm: 68, thickness: 11, yearBorn: 1, hasFruit: true }),
+                createBranch({ id: 'oc3', parentId: 'trunk_main', role: 'primary', label: '第三側主枝', attachRatio: 0.9, angle: -22, lengthCm: 60, thickness: 10, yearBorn: 2, hasFruit: true }),
+                createBranch({ id: 'ocs1', parentId: 'oc1', role: 'secondary', label: '開心側枝', attachRatio: 0.8, angle: -64, lengthCm: 40, thickness: 6, yearBorn: 3, hasFruit: true }),
+                createBranch({ id: 'ocs2', parentId: 'oc2', role: 'secondary', label: '開心側枝', attachRatio: 0.8, angle: 62, lengthCm: 40, thickness: 6, yearBorn: 3, hasFruit: true })
+            ];
+
+            // 4. 棚架水平型
+            const pergola = [
+                createBranch({ id: 'trunk_main', parentId: null, role: 'trunk', label: '直立主幹', attachRatio: 0, angle: 0, lengthCm: 142, thickness: 16, yearBorn: 1, isPruned: true }),
+                createBranch({ id: 'pgL', parentId: 'trunk_main', role: 'primary', label: '左水平主枝', attachRatio: 0.96, angle: -86, lengthCm: 88, thickness: 10, yearBorn: 2 }),
+                createBranch({ id: 'pgR', parentId: 'trunk_main', role: 'primary', label: '右水平主枝', attachRatio: 0.96, angle: 86, lengthCm: 88, thickness: 10, yearBorn: 2 }),
+                createBranch({ id: 'pgf1', parentId: 'pgL', role: 'secondary', label: '結果母枝', attachRatio: 0.45, angle: -12, lengthCm: 28, thickness: 5, yearBorn: 3, hasFruit: true }),
+                createBranch({ id: 'pgf2', parentId: 'pgL', role: 'secondary', label: '結果母枝', attachRatio: 0.82, angle: -18, lengthCm: 28, thickness: 5, yearBorn: 3, hasFruit: true }),
+                createBranch({ id: 'pgf3', parentId: 'pgR', role: 'secondary', label: '結果母枝', attachRatio: 0.45, angle: 12, lengthCm: 28, thickness: 5, yearBorn: 3, hasFruit: true }),
+                createBranch({ id: 'pgf4', parentId: 'pgR', role: 'secondary', label: '結果母枝', attachRatio: 0.82, angle: 18, lengthCm: 28, thickness: 5, yearBorn: 3, hasFruit: true })
+            ];
+
+            const demos = [
+                { id: 'demo_1', studentName: '林佳穎', seat: '01', className: '植醫二甲', note: '依步驟完成 3 主枝 → 6 副主枝 → 12 側枝，開張 44° 採光極佳', modeId: 'vase', year: 4, branches: idealVase },
+                { id: 'demo_2', studentName: '陳志豪', seat: '08', className: '植醫二甲', note: '第 3 年有 3 根副主枝忘記短截，只長出 6 根最終側枝', modeId: 'vase', year: 4, branches: partialVase },
+                { id: 'demo_3', studentName: '張雅婷', seat: '14', className: '植醫二甲', note: '第 1 年保留主幹，第 2 年疏除中心打開碗狀樹冠', modeId: 'opencenter', year: 4, branches: openCenter },
+                { id: 'demo_4', studentName: '吳宇軒', seat: '22', className: '植醫二甲', note: '雙主枝已平綁於棚架線 (86°)，結果母枝分布均勻', modeId: 'pergola', year: 4, branches: pergola }
+            ];
+
+            demos.forEach((d, idx) => {
+                const sub = {
+                    v: 1,
+                    id: d.id,
+                    studentName: d.studentName,
+                    seat: d.seat,
+                    className: d.className,
+                    note: d.note,
+                    modeId: d.modeId,
+                    year: d.year,
+                    createdAt: new Date(Date.now() - idx * 60000).toISOString(),
+                    metrics: computePlantDiagnostics(d.branches, d.modeId, d.year),
+                    branches: compactBranchesForShare(d.branches)
+                };
+                upsertGallerySubmission(sub);
+            });
+            showToast('✨ 已載入 4 筆學生修剪示範作品');
+        }
+
+        // ==========================================
+        // 13. 課堂區網伺服器與 Google Apps Script 遠端同步
+        // ==========================================
+        function getActiveApiEndpoint() {
+            if (customSyncUrl) return customSyncUrl;
+            if (serverAvailable) return '/api/submissions';
+            return null;
+        }
+
+        function updateSyncStatusUI() {
+            const pill = document.getElementById('sync-status-pill');
+            const btnSync = document.getElementById('btn-sync-now');
+
+            if (serverAvailable) {
+                pill.className = 'text-[11px] px-2 py-0.5 rounded-full bg-[#e8f5e9] text-[#1b5e20] border border-[#a5d6a7] font-bold';
+                pill.textContent = '🟢 課堂區網伺服器已連線（每 4 秒自動收件）';
+                btnSync.classList.remove('hidden');
+            } else if (customSyncUrl) {
+                pill.className = 'text-[11px] px-2 py-0.5 rounded-full bg-[#e3f2fd] text-[#0d47a1] border border-[#90caf9] font-bold';
+                pill.textContent = '☁️ 雲端教室已連線（自動同步收件中）';
+                btnSync.classList.remove('hidden');
+            } else {
+                pill.className = 'text-[11px] px-2 py-0.5 rounded-full bg-[#f3ebd9] text-[#6d4c1d] border border-[#e3d4b4] font-medium';
+                pill.textContent = '💾 本機成果牆模式（支援離線儲存／批次匯入分享碼與JSON）';
+                btnSync.classList.add('hidden');
+            }
+        }
+
+        async function detectClassroomServer() {
+            if (window.location.protocol === 'file:') return;
+            try {
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), 1500);
+                const res = await fetch('/api/health', { signal: ctrl.signal });
+                clearTimeout(timer);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.ok) {
+                        serverAvailable = true;
+                        updateSyncStatusUI();
+                        refreshRemoteSubmissions(false);
+                    }
+                }
+            } catch {}
+        }
+
+        async function refreshRemoteSubmissions(showNotify = true) {
+            const endpoint = getActiveApiEndpoint();
+            if (!endpoint) return;
+            try {
+                const url = customSyncUrl ? (customSyncUrl + (customSyncUrl.includes('?') ? '&' : '?') + 'action=list') : endpoint;
+                const res = await fetch(url);
+                if (!res.ok) return;
+                const data = await res.json();
+                const list = Array.isArray(data) ? data : (data.submissions || []);
+                let addedOrUpdated = 0;
+                list.forEach(raw => {
+                    const norm = decodeSubmissionObject(raw);
+                    if (norm) {
+                        const existing = gallerySubmissions.find(x => x.id === norm.id);
+                        if (!existing) addedOrUpdated++;
+                        upsertGallerySubmission(norm);
+                    }
+                });
+                if (showNotify) {
+                    showToast(addedOrUpdated > 0 ? `🔄 已同步 ${addedOrUpdated} 份新作品` : '🔄 目前已是最新作品清單');
+                }
+            } catch (e) {
+                if (showNotify) showToast('⚠️ 無法連線到同步伺服器');
+            }
+        }
+
+        function startSyncPolling() {
+            stopSyncPolling();
+            if (!getActiveApiEndpoint()) return;
+            syncPollTimer = setInterval(() => refreshRemoteSubmissions(false), 4000);
+        }
+
+        function stopSyncPolling() {
+            if (syncPollTimer) {
+                clearInterval(syncPollTimer);
+                syncPollTimer = null;
+            }
+        }
+
+        function openSyncSettingsModal() {
+            document.getElementById('input-sync-url').value = customSyncUrl;
+            document.getElementById('modal-sync').classList.remove('hidden');
+        }
+
+        function saveSyncEndpoint() {
+            const val = document.getElementById('input-sync-url').value.trim();
+            if (val && !val.startsWith('http')) {
+                showToast('⚠️ 請輸入完整的 https://... 網址');
+                return;
+            }
+            customSyncUrl = val;
+            if (val) localStorage.setItem(STORAGE_KEY_SYNC_URL, val);
+            else localStorage.removeItem(STORAGE_KEY_SYNC_URL);
+            updateSyncStatusUI();
+            closeModal('modal-sync');
+            if (val) {
+                refreshRemoteSubmissions(true);
+                startSyncPolling();
+            }
+        }
+
+        function clearSyncEndpoint() {
+            customSyncUrl = '';
+            localStorage.removeItem(STORAGE_KEY_SYNC_URL);
+            document.getElementById('input-sync-url').value = '';
+            updateSyncStatusUI();
+            stopSyncPolling();
+            showToast('已清除雲端同步網址');
+        }
+
+        function copyStudentRoomLink() {
+            const val = document.getElementById('input-sync-url').value.trim() || customSyncUrl;
+            if (!val) {
+                showToast('⚠️ 請先輸入雲端同步網址');
+                return;
+            }
+            const url = new URL(window.location.href);
+            url.searchParams.delete('share');
+            url.searchParams.set('api', val);
+            navigator.clipboard?.writeText(url.toString()).then(() => {
+                showToast('🔗 已複製含雲端房間設定的學生連結！');
+            });
+        }
+
+        // ==========================================
+        // 14. 輔助工具與網址參數自動載入
+        // ==========================================
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        // 支援拖曳 .json 檔案直接進入成果牆
+        document.addEventListener('dragover', e => {
+            if (!document.getElementById('gallery-view').classList.contains('hidden')) {
+                e.preventDefault();
+            }
+        });
+        document.addEventListener('drop', e => {
+            if (!document.getElementById('gallery-view').classList.contains('hidden') && e.dataTransfer?.files?.length) {
+                e.preventDefault();
+                importFromFiles(e.dataTransfer.files);
+            }
+        });
+
+        function handleQueryParameters() {
+            const params = new URLSearchParams(window.location.search);
+            const apiParam = params.get('api');
+            if (apiParam && apiParam.startsWith('http')) {
+                customSyncUrl = apiParam;
+                localStorage.setItem(STORAGE_KEY_SYNC_URL, apiParam);
+            }
+            const shareParam = params.get('share');
+            if (shareParam) {
+                const decoded = extractTokensFromText(shareParam);
+                if (decoded.length > 0) {
+                    decoded.forEach(upsertGallerySubmission);
+                    toggleGalleryView(true);
+                    setTimeout(() => showToast(`📥 已從分享連結匯入「${decoded[0].studentName}」的修剪成果！`), 300);
+                }
+            }
+        }
+
+        // ==========================================
+        // 15. 事件綁定與啟動
+        // ==========================================
+        canvas.addEventListener('mousemove', handlePointerMove);
+        canvas.addEventListener('mousedown', handlePointerDown);
+        window.addEventListener('mouseup', handlePointerUp);
+
+        canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+        canvas.addEventListener('touchmove', handlePointerMove, { passive: false });
+        window.addEventListener('touchend', handlePointerUp);
+
+        window.addEventListener('resize', () => {
+            if (document.getElementById('gallery-view').classList.contains('hidden')) {
+                resizeCanvas();
+            } else {
+                renderGalleryGrid();
+            }
+        });
+
+        window.onload = function () {
+            loadLocalGallery();
+            populateShapeSelector();
+            resizeCanvas();
+            updateSyncStatusUI();
+            handleQueryParameters();
+            detectClassroomServer();
+        };
+    </script>
+</body>
+</html>
