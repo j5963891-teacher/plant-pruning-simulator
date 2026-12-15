@@ -1,7 +1,7 @@
 /**
  * Receives anonymous simulator cards from the GitHub Pages app,
  * stores each PNG in Google Drive, then creates a Padlet post.
- * Bind this project to a Google Sheet before deploying it as a web app.
+ * This script must be bound to a Google Sheet before deployment.
  * Required Script Properties: PADLET_API_KEY, PADLET_BOARD_ID, ROOM_CODE.
  */
 
@@ -21,8 +21,7 @@ function doPost(e) {
     requireRoomCode_(request.roomCode);
     if (request.action !== 'submit-padlet') throw new Error('不支援的操作');
 
-    var submission = request.submission;
-    if (!submission || !submission.id || !submission.modeId) throw new Error('作品資料不完整');
+    var submission = sanitizeSubmission_(request.submission);
     var imageBase64 = String(request.imageBase64 || '');
     if (!imageBase64 || imageBase64.length > 2800000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64)) {
       throw new Error('PNG 圖卡資料無效或超過大小限制');
@@ -88,7 +87,6 @@ function doPost(e) {
       if (!postUrl) postUrl = 'https://padlet.com/tntcsh/padlet-s026ejztqkomsubu8djn';
 
       submission.padletPostUrl = postUrl;
-      submission.padletImageFileId = driveFile.getId();
       saveSubmission_(submission);
       return jsonOutput_({ ok: true, padletPostUrl: postUrl });
     } finally {
@@ -97,6 +95,36 @@ function doPost(e) {
   } catch (error) {
     return jsonOutput_({ ok: false, error: safeError_(error) });
   }
+}
+
+/** Keep only non-identifying simulator data in the shared spreadsheet and gallery. */
+function sanitizeSubmission_(raw) {
+  if (!raw || typeof raw !== 'object') throw new Error('作品資料不完整');
+  var id = String(raw.id || '').slice(0, 80);
+  var modeId = String(raw.modeId || '').slice(0, 40);
+  if (!/^[A-Za-z0-9_-]+$/.test(id) || !/^[A-Za-z0-9_-]+$/.test(modeId)) {
+    throw new Error('作品識別資料格式錯誤');
+  }
+  var metrics = raw.metrics && typeof raw.metrics === 'object' ? raw.metrics : {};
+  var branches = raw.branches;
+  if (!branches || typeof branches !== 'object') throw new Error('作品枝條資料不完整');
+  return {
+    id: id,
+    studentName: '學生',
+    seat: '',
+    className: '',
+    note: '',
+    modeId: modeId,
+    modeName: String(raw.modeName || modeId).slice(0, 80),
+    year: Math.max(1, Math.min(20, Number(raw.year) || 1)),
+    createdAt: String(raw.createdAt || new Date().toISOString()).slice(0, 40),
+    metrics: {
+      light: Number(metrics.light) || 0,
+      vent: Number(metrics.vent) || 0,
+      score: Number(metrics.score) || 0
+    },
+    branches: branches
+  };
 }
 
 function requireRoomCode_(provided) {
