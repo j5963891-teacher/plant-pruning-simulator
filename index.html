@@ -2266,7 +2266,7 @@
                         body: JSON.stringify({
                             action: 'submit-padlet',
                             roomCode: customRoomCode,
-                            submission: payload,
+                            submission: { id: payload.id, modeId: payload.modeId, modeName: TRAINING_MODES[payload.modeId]?.name || payload.modeId, year: payload.year, createdAt: payload.createdAt, metrics: { light: Number(payload.metrics?.light) || 0, vent: Number(payload.metrics?.vent) || 0, score: Number(payload.metrics?.score) || 0 }, branches: payload.branches },
                             imageBase64
                         })
                     });
