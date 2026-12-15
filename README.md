@@ -8,6 +8,34 @@
 
 GitHub Pages 只提供靜態網頁，不會執行下方的 PowerShell 課堂同步伺服器。跨裝置的班級作品同步需要另行部署 API 伺服器，並在頁面設定同步端點。
 
+## Padlet 自動分享
+
+學生按「提交成果並自動分享至 Padlet」後，網頁會製作一張不含姓名、座號、班級或心得的 PNG 圖卡。Google Apps Script 將圖卡存入 Google Drive，再用 Padlet API 在指定看板建立貼文。Padlet 貼文預設立即發布，看板本身的分享權限會決定誰能看到貼文。Drive 圖片檔設為「知道連結者可檢視」，讓 Padlet 能顯示圖片。
+
+### 教師首次設定
+
+1. 建立一份 Google 試算表，從「擴充功能 → Apps Script」建立綁定指令碼。
+2. 將本儲存庫的 [`Code.gs`](Code.gs) 貼入 Apps Script 編輯器並儲存。
+3. 到 Padlet 的[開發者設定](https://padlet.com/dashboard/settings/developers)建立 API key。使用看板管理者帳號，並在 Apps Script「專案設定 → 指令碼屬性」新增以下屬性。
+
+   | 屬性 | 值 |
+   | --- | --- |
+   | `PADLET_API_KEY` | Padlet 開發者設定中的 API key |
+   | `PADLET_BOARD_ID` | `s026ejztqkomsubu8djn` |
+   | `ROOM_CODE` | 自訂至少 12 個字元的班級通行碼 |
+
+4. 部署 Apps Script 為「網頁應用程式」，選「執行身分：我」及「誰可以存取：任何人」。複製產生的 `/exec` 網址。
+5. 開啟模擬器的雲端同步設定，填入 Apps Script 網址與相同的班級通行碼，儲存後複製學生專用連結。
+6. 只把學生專用連結傳給班級成員。建議先用測試作品確認 Padlet 看板與 Drive 圖片顯示正常。
+
+### 隱私與存取提醒
+
+- **不要**把 Padlet API key 放進 `index.html`、GitHub 或學生連結。它只應存於 Apps Script 指令碼屬性。
+- Apps Script 網頁端點需允許外部連線。班級通行碼是共用連結的基本防護，收到學生連結的人仍可使用此端點，請只在班級內分發並定期更換通行碼。
+- 圖卡不會帶上姓名、座號、班級或心得。Drive 中的 PNG 可由持有圖片連結的人檢視，Padlet 看板的觀看權限則由 Padlet 設定控制。
+- 作品資料會保存在綁定的 Google 試算表，PNG 會保存在同一 Google 帳戶的「植物整枝修剪 Padlet 圖卡」資料夾。結束課程後，可在 Drive 清理圖卡。
+- Apps Script 和 Padlet API 的配額、帳戶權限及看板管理權限由 Google 與 Padlet 帳戶設定決定。
+
 ## Windows 本機課堂同步
 
 1. 安裝 Windows PowerShell 5.1 或更新版本。
@@ -21,3 +49,4 @@ GitHub Pages 只提供靜態網頁，不會執行下方的 PowerShell 課堂同�
 - `index.html`：互動模擬器網頁
 - `start-classroom-server.ps1`：本機課堂同步伺服器
 - `啟動課堂同步伺服器.bat`：Windows 啟動捷徑
+- `Code.gs`：安全保存 API key 並建立 Padlet 貼文的 Apps Script 接收程式

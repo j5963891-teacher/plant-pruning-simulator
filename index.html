@@ -458,6 +458,10 @@
                     <input id="input-student-note" type="text" placeholder="例如：第1年60cm定幹，培育3主枝→6副主枝→12側枝，開張角度約45°" class="w-full px-3 py-2 rounded-xl border border-[#dcd6c8] text-xs focus:outline-none focus:ring-2 focus:ring-[#4a7c44]">
                 </div>
 
+                <div id="padlet-submit-status" class="p-2.5 rounded-lg bg-[#fff8e1] border border-[#f2d88b] text-[11px] text-[#6d4c1d]">
+                    Padlet 自動分享尚未設定。請使用教師提供的雲端課堂連結。
+                </div>
+
                 <!-- 主要上傳動作 -->
                 <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
                     <button onclick="submitToWallAndServer()" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#2e7d32] to-[#388e3c] hover:from-[#1b5e20] hover:to-[#2e7d32] text-white font-bold text-sm shadow flex items-center justify-center gap-2">
@@ -545,12 +549,20 @@
                     </ul>
                 </div>
 
+                <div class="p-3 rounded-xl bg-[#fff8e1] border border-[#f2d88b] text-[11px] leading-relaxed">
+                    <strong>Padlet 自動分享：</strong>學生按提交後，系統會製作不含姓名、座號與心得的成果 PNG，傳至 Google Apps Script 暫存於 Google Drive，再由伺服器端建立 Padlet 貼文。
+                    <a href="https://padlet.com/tntcsh/padlet-s026ejztqkomsubu8djn" target="_blank" rel="noopener noreferrer" class="text-[#1565c0] underline">開啟指定 Padlet 看板</a>
+                    <div class="mt-1">先依 README 部署儲存庫中的 <code>Code.gs</code>，並在 Apps Script 專案設定 <code>PADLET_API_KEY</code> 與 <code>ROOM_CODE</code>。API key 不要填在此頁或提交至 GitHub。</div>
+                </div>
+
                 <div>
-                    <label class="block font-bold text-[#2c352d] mb-1">雲端同步端點 URL（Google Apps Script Web App URL 或自訂 API）</label>
+                    <label class="block font-bold text-[#2c352d] mb-1">Google Apps Script Web App 網址</label>
                     <div class="flex gap-2">
                         <input id="input-sync-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 rounded-xl border border-[#dcd6c8] text-xs focus:outline-none focus:ring-2 focus:ring-[#4a7c44]">
                         <button onclick="saveSyncEndpoint()" class="px-4 py-2 rounded-xl bg-[#2d5a27] text-white font-bold text-xs">儲存並連線</button>
                     </div>
+                    <label class="block font-bold text-[#2c352d] mt-3 mb-1">班級通行碼</label>
+                    <input id="input-room-code" type="password" autocomplete="new-password" placeholder="請輸入 Apps Script 中設定的 ROOM_CODE" class="w-full px-3 py-2 rounded-xl border border-[#dcd6c8] text-xs focus:outline-none focus:ring-2 focus:ring-[#4a7c44]">
                     <div class="flex items-center justify-between mt-2">
                         <button onclick="copyStudentRoomLink()" class="text-[#1565c0] font-semibold hover:underline">🔗 複製含此連線設定的學生專用網址</button>
                         <button onclick="clearSyncEndpoint()" class="text-[#b71c1c] font-semibold hover:underline">清除遠端設定</button>
@@ -558,31 +570,14 @@
                 </div>
 
                 <details class="bg-[#faf8f4] border border-[#ebe6da] rounded-xl p-3">
-                    <summary class="font-bold cursor-pointer text-[#233d28]">📄 查看 Google Apps Script 雲端接收程式碼（點此展開複製）</summary>
-                    <pre id="gas-code-sample" class="mt-2 p-2.5 rounded-lg bg-[#1f2920] text-[#e8f5e9] text-[10px] overflow-x-auto select-all">function doGet(e) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
-  var rows = sheet.getDataRange().getValues();
-  var list = [];
-  for (var i = 1; i &lt; rows.length; i++) {
-    if (rows[i][1]) list.push(JSON.parse(rows[i][1]));
-  }
-  return ContentService.createTextOutput(JSON.stringify({ ok: true, submissions: list }))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-function doPost(e) {
-  var data = JSON.parse(e.postData.contents);
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
-  if (sheet.getLastRow() === 0) sheet.appendRow(['id', 'payload', 'updatedAt']);
-  var rows = sheet.getDataRange().getValues();
-  for (var i = 1; i &lt; rows.length; i++) {
-    if (rows[i][0] === data.id) {
-      sheet.getRange(i + 1, 2, 1, 2).setValues([JSON.stringify(data), new Date()]);
-      return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
-    }
-  }
-  sheet.appendRow([data.id, JSON.stringify(data), new Date()]);
-  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
-}</pre>
+                    <summary class="font-bold cursor-pointer text-[#233d28]">📄 查看部署步驟與安全提醒</summary>
+                    <ol class="mt-2 pl-5 list-decimal space-y-1">
+                        <li>在 Google 試算表開啟「擴充功能 → Apps Script」，貼上儲存庫中的 <code>Code.gs</code>。</li>
+                        <li>在 Apps Script「專案設定 → 指令碼屬性」新增 <code>PADLET_API_KEY</code> 和自訂 <code>ROOM_CODE</code>。</li>
+                        <li>部署為網頁應用程式，選「執行身分：我」，存取權限選「任何人」。學生網址含班級通行碼，只傳給班級成員。</li>
+                        <li>將部署網址與通行碼填在上方，儲存後複製學生專用網址。</li>
+                    </ol>
+                    <p class="mt-2 text-[#8b1e1e]">照片卡會存到可透過連結檢視的 Google Drive 檔案，並自動發佈到 Padlet。請先確認看板分享權限，且不要放入學生姓名等個人資料。Padlet API key 僅存於 Apps Script 指令碼屬性。</p>
                 </details>
             </div>
         </div>
@@ -756,12 +751,14 @@ function doPost(e) {
         const STORAGE_KEY_GALLERY = 'plant_pruning_gallery_v1';
         const STORAGE_KEY_PROFILE = 'plant_pruning_student_profile_v1';
         const STORAGE_KEY_SYNC_URL = 'plant_pruning_sync_url_v1';
+        const STORAGE_KEY_ROOM_CODE = 'plant_pruning_room_code_v1';
 
         let gallerySubmissions = [];
         let selectedCompareIds = new Set();
         let galleryCols = 3;
         let serverAvailable = false; // 偵測到區網伺服器 /api/submissions
         let customSyncUrl = localStorage.getItem(STORAGE_KEY_SYNC_URL) || '';
+        let customRoomCode = localStorage.getItem(STORAGE_KEY_ROOM_CODE) || '';
         let syncPollTimer = null;
 
         // ==========================================
@@ -2199,9 +2196,20 @@ function doPost(e) {
                 : '';
 
             const btnText = document.getElementById('btn-submit-wall-text');
-            btnText.textContent = (serverAvailable || customSyncUrl)
-                ? '立即上傳至教師即時成果牆'
-                : '儲存至本機成果牆並產生分享碼';
+            const padletStatus = document.getElementById('padlet-submit-status');
+            if (customSyncUrl && customRoomCode) {
+                btnText.textContent = '提交成果並自動分享至 Padlet';
+                padletStatus.className = 'p-2.5 rounded-lg bg-[#e8f5e9] border border-[#a5d6a7] text-[11px] text-[#1b5e20]';
+                padletStatus.innerHTML = '已連線。提交後會將不含姓名、座號與心得的 PNG 圖卡新增至 <a href="https://padlet.com/tntcsh/padlet-s026ejztqkomsubu8djn" target="_blank" rel="noopener noreferrer" class="underline">Padlet 看板</a>。';
+            } else if (serverAvailable) {
+                btnText.textContent = '上傳至教師區網成果牆';
+                padletStatus.className = 'p-2.5 rounded-lg bg-[#fff8e1] border border-[#f2d88b] text-[11px] text-[#6d4c1d]';
+                padletStatus.textContent = '目前只連線到本機課堂伺服器，尚未連線 Padlet。請改用教師提供的雲端課堂連結。';
+            } else {
+                btnText.textContent = '儲存至本機成果牆';
+                padletStatus.className = 'p-2.5 rounded-lg bg-[#fff8e1] border border-[#f2d88b] text-[11px] text-[#6d4c1d]';
+                padletStatus.textContent = 'Padlet 自動分享尚未設定。請使用教師提供的雲端課堂連結。';
+            }
 
             refreshShareCodeOutput();
             document.getElementById('modal-share').classList.remove('hidden');
@@ -2242,24 +2250,59 @@ function doPost(e) {
             const payload = refreshShareCodeOutput();
             upsertGallerySubmission(payload);
 
-            // 若有課堂伺服器或雲端同步網址，同時 POST 上傳
+            // 雲端設定完成時，產生不含學生識別資料的成果 PNG，交由 Apps Script 安全轉存並發佈至 Padlet。
             let syncedRemote = false;
-            const endpoint = getActiveApiEndpoint();
-            if (endpoint) {
+            let padletPostUrl = '';
+            if (customSyncUrl) {
+                if (!customRoomCode) {
+                    showToast('⚠️ 缺少班級通行碼，請使用教師提供的學生專用連結。');
+                    return;
+                }
                 try {
-                    const res = await fetch(endpoint, {
+                    const imageBase64 = await createPadletCardBase64(payload);
+                    const res = await fetch(customSyncUrl, {
                         method: 'POST',
                         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'submit-padlet',
+                            roomCode: customRoomCode,
+                            submission: payload,
+                            imageBase64
+                        })
+                    });
+                    const result = await res.json();
+                    if (!res.ok || !result.ok || !result.padletPostUrl) {
+                        throw new Error(result.error || '伺服器未回傳 Padlet 貼文連結');
+                    }
+                    syncedRemote = true;
+                    padletPostUrl = result.padletPostUrl;
+                    payload.padletPostUrl = padletPostUrl;
+                    upsertGallerySubmission(payload);
+                    saveLocalGallery();
+                } catch (err) {
+                    console.warn('Padlet 自動分享失敗:', err);
+                    showToast('⚠️ 成果已保存在本機，但 Padlet 發文失敗。請確認教師雲端連線與 Apps Script 設定後重試。');
+                    return;
+                }
+            } else if (serverAvailable) {
+                try {
+                    const res = await fetch('/api/submissions', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload)
                     });
                     if (res.ok) syncedRemote = true;
                 } catch (err) {
-                    console.warn('遠端同步上傳失敗:', err);
+                    console.warn('區網成果上傳失敗:', err);
                 }
             }
 
             closeModal('modal-share');
-            showToast(syncedRemote ? '✅ 已上傳至教師雲端／區網成果牆！' : '✅ 已儲存至成果牆！（可切換「大家成果牆」檢視）');
+            if (padletPostUrl) {
+                showToast('✅ 已建立 Padlet 貼文並分享 PNG 成果圖卡！');
+            } else {
+                showToast(syncedRemote ? '✅ 已上傳至教師區網成果牆！' : '✅ 已儲存至成果牆！（可切換「大家成果牆」檢視）');
+            }
         }
 
         function copyShareCode() {
@@ -2298,8 +2341,7 @@ function doPost(e) {
             showToast('💾 已下載作品 JSON 檔案');
         }
 
-        function downloadSubmissionPNG() {
-            const payload = refreshShareCodeOutput();
+        function createSubmissionCardCanvas(payload, includeStudentInfo = true) {
             const mode = TRAINING_MODES[payload.modeId];
             const outCanvas = document.createElement('canvas');
             outCanvas.width = 900;
@@ -2315,7 +2357,9 @@ function doPost(e) {
             oCtx.fillRect(0, 0, 900, 82);
             oCtx.fillStyle = '#ffffff';
             oCtx.font = 'bold 24px "Noto Sans TC", sans-serif';
-            const titleText = `${payload.className ? payload.className + ' · ' : ''}${payload.seat ? payload.seat + '號 ' : ''}${payload.studentName}`;
+            const titleText = includeStudentInfo
+                ? `${payload.className ? payload.className + ' · ' : ''}${payload.seat ? payload.seat + '號 ' : ''}${payload.studentName}`
+                : '植物整枝修剪模擬成果';
             oCtx.fillText(titleText, 28, 38);
             oCtx.fillStyle = '#c8e6c9';
             oCtx.font = '15px "Noto Sans TC", sans-serif';
@@ -2338,13 +2382,36 @@ function doPost(e) {
             const extra = (payload.modeId === 'vase' && payload.metrics.vaseCounts)
                 ? `杯狀形架構：${payload.metrics.vaseCounts.p} 主枝 → ${payload.metrics.vaseCounts.s} 副主枝 → ${payload.metrics.vaseCounts.l} 側枝   `
                 : '';
-            oCtx.fillText(extra + (payload.note ? `心得：${payload.note}` : '植物整枝修剪互動模擬實驗室 作品圖卡'), 28, 626);
+            const footerText = includeStudentInfo
+                ? extra + (payload.note ? `心得：${payload.note}` : '植物整枝修剪互動模擬實驗室 作品圖卡')
+                : extra + '植物整枝修剪互動模擬實驗室 作品圖卡';
+            oCtx.fillText(footerText, 28, 626);
+            return outCanvas;
+        }
+
+        function downloadSubmissionPNG() {
+            const payload = refreshShareCodeOutput();
+            const outCanvas = createSubmissionCardCanvas(payload, true);
 
             const a = document.createElement('a');
             a.href = outCanvas.toDataURL('image/png');
             a.download = `${payload.studentName}_${payload.modeId}.png`;
             a.click();
             showToast('🖼️ 已匯出學生修剪成果圖卡 (.png)');
+        }
+
+        async function createPadletCardBase64(payload) {
+            const canvas = createSubmissionCardCanvas(payload, false);
+            const blob = await new Promise((resolve, reject) => {
+                canvas.toBlob(imageBlob => imageBlob ? resolve(imageBlob) : reject(new Error('無法產生 PNG 圖卡')), 'image/png');
+            });
+            if (blob.size > 2 * 1024 * 1024) throw new Error('成果 PNG 超過 2 MB');
+            return await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+                reader.onerror = () => reject(reader.error || new Error('無法讀取 PNG 圖卡'));
+                reader.readAsDataURL(blob);
+            });
         }
 
         // ==========================================
@@ -2670,6 +2737,7 @@ function doPost(e) {
                             </div>
                             ${diag.vaseCounts ? `<div class="p-2 rounded-lg bg-[#eef4ed] text-[#1e3a1c] font-bold">杯狀形枝條層級：${diag.vaseCounts.p} 主枝 → ${diag.vaseCounts.s} 副主枝 → ${diag.vaseCounts.l} 最終側枝</div>` : ''}
                             ${item.note ? `<div class="p-2 rounded-lg bg-white border border-[#ebe6da] text-[#4a463d]">💬 學生心得：${escapeHtml(item.note)}</div>` : ''}
+                            ${item.padletPostUrl ? `<a href="${escapeHtml(item.padletPostUrl)}" target="_blank" rel="noopener noreferrer" class="block p-2 rounded-lg bg-[#e3f2fd] border border-[#90caf9] text-center font-bold text-[#0d47a1]">↗ 在 Padlet 開啟此成果貼文</a>` : ''}
                         </div>
 
                         <div class="border border-[#ebe6da] rounded-xl overflow-hidden">
@@ -2952,7 +3020,9 @@ function doPost(e) {
             const endpoint = getActiveApiEndpoint();
             if (!endpoint) return;
             try {
-                const url = customSyncUrl ? (customSyncUrl + (customSyncUrl.includes('?') ? '&' : '?') + 'action=list') : endpoint;
+                const url = customSyncUrl
+                    ? (customSyncUrl + (customSyncUrl.includes('?') ? '&' : '?') + `action=list&room=${encodeURIComponent(customRoomCode)}`)
+                    : endpoint;
                 const res = await fetch(url);
                 if (!res.ok) return;
                 const data = await res.json();
@@ -2989,18 +3059,27 @@ function doPost(e) {
 
         function openSyncSettingsModal() {
             document.getElementById('input-sync-url').value = customSyncUrl;
+            document.getElementById('input-room-code').value = customRoomCode;
             document.getElementById('modal-sync').classList.remove('hidden');
         }
 
         function saveSyncEndpoint() {
             const val = document.getElementById('input-sync-url').value.trim();
+            const roomCode = document.getElementById('input-room-code').value.trim();
             if (val && !val.startsWith('http')) {
                 showToast('⚠️ 請輸入完整的 https://... 網址');
                 return;
             }
+            if (val && !roomCode) {
+                showToast('⚠️ 請輸入 Apps Script 中設定的班級通行碼');
+                return;
+            }
             customSyncUrl = val;
+            customRoomCode = roomCode;
             if (val) localStorage.setItem(STORAGE_KEY_SYNC_URL, val);
             else localStorage.removeItem(STORAGE_KEY_SYNC_URL);
+            if (roomCode) localStorage.setItem(STORAGE_KEY_ROOM_CODE, roomCode);
+            else localStorage.removeItem(STORAGE_KEY_ROOM_CODE);
             updateSyncStatusUI();
             closeModal('modal-sync');
             if (val) {
@@ -3011,8 +3090,11 @@ function doPost(e) {
 
         function clearSyncEndpoint() {
             customSyncUrl = '';
+            customRoomCode = '';
             localStorage.removeItem(STORAGE_KEY_SYNC_URL);
+            localStorage.removeItem(STORAGE_KEY_ROOM_CODE);
             document.getElementById('input-sync-url').value = '';
+            document.getElementById('input-room-code').value = '';
             updateSyncStatusUI();
             stopSyncPolling();
             showToast('已清除雲端同步網址');
@@ -3020,13 +3102,19 @@ function doPost(e) {
 
         function copyStudentRoomLink() {
             const val = document.getElementById('input-sync-url').value.trim() || customSyncUrl;
+            const roomCode = document.getElementById('input-room-code').value.trim() || customRoomCode;
             if (!val) {
                 showToast('⚠️ 請先輸入雲端同步網址');
+                return;
+            }
+            if (!roomCode) {
+                showToast('⚠️ 請先輸入班級通行碼');
                 return;
             }
             const url = new URL(window.location.href);
             url.searchParams.delete('share');
             url.searchParams.set('api', val);
+            url.searchParams.set('room', roomCode);
             navigator.clipboard?.writeText(url.toString()).then(() => {
                 showToast('🔗 已複製含雲端房間設定的學生連結！');
             });
@@ -3064,6 +3152,11 @@ function doPost(e) {
             if (apiParam && apiParam.startsWith('http')) {
                 customSyncUrl = apiParam;
                 localStorage.setItem(STORAGE_KEY_SYNC_URL, apiParam);
+            }
+            const roomParam = params.get('room');
+            if (roomParam) {
+                customRoomCode = roomParam;
+                localStorage.setItem(STORAGE_KEY_ROOM_CODE, roomParam);
             }
             const shareParam = params.get('share');
             if (shareParam) {

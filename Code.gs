@@ -1,0 +1,171 @@
+/**
+ * Receives anonymous simulator cards from the GitHub Pages app,
+ * stores each PNG in Google Drive, then creates a Padlet post.
+ * Bind this project to a Google Sheet before deploying it as a web app.
+ * Required Script Properties: PADLET_API_KEY, PADLET_BOARD_ID, ROOM_CODE.
+ */
+
+function doGet(e) {
+  try {
+    requireRoomCode_(e && e.parameter ? e.parameter.room : '');
+    return jsonOutput_({ ok: true, submissions: readSubmissions_() });
+  } catch (error) {
+    return jsonOutput_({ ok: false, error: safeError_(error) });
+  }
+}
+
+function doPost(e) {
+  var driveFile = null;
+  try {
+    var request = JSON.parse(e && e.postData ? e.postData.contents : '{}');
+    requireRoomCode_(request.roomCode);
+    if (request.action !== 'submit-padlet') throw new Error('不支援的操作');
+
+    var submission = request.submission;
+    if (!submission || !submission.id || !submission.modeId) throw new Error('作品資料不完整');
+    var imageBase64 = String(request.imageBase64 || '');
+    if (!imageBase64 || imageBase64.length > 2800000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64)) {
+      throw new Error('PNG 圖卡資料無效或超過大小限制');
+    }
+
+    var lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      var previous = findSubmission_(String(submission.id));
+      if (previous && previous.padletPostUrl) {
+        return jsonOutput_({ ok: true, padletPostUrl: previous.padletPostUrl, duplicate: true });
+      }
+
+      var properties = PropertiesService.getScriptProperties();
+      var apiKey = properties.getProperty('PADLET_API_KEY');
+      var boardId = properties.getProperty('PADLET_BOARD_ID');
+      if (!apiKey || !boardId) throw new Error('教師尚未完成 Padlet API 設定');
+      if (!/^[A-Za-z0-9_-]{16,22}$/.test(boardId)) throw new Error('PADLET_BOARD_ID 格式錯誤');
+
+      var bytes = Utilities.base64Decode(imageBase64);
+      var imageName = 'pruning-' + String(submission.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60) + '.png';
+      var blob = Utilities.newBlob(bytes, 'image/png', imageName);
+      driveFile = getImageFolder_().createFile(blob);
+      driveFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      var imageUrl = 'https://drive.google.com/uc?export=view&id=' + driveFile.getId();
+
+      var subject = '整枝修剪成果｜' + String(submission.modeName || submission.modeId).slice(0, 80) +
+        '｜第 ' + Math.max(1, Number(submission.year) || 1) + ' 年｜' + String(submission.id).slice(-4);
+      var content = {
+        subject: subject,
+        body: '植物整枝修剪互動模擬成果圖卡。透光率 ' + Number(submission.metrics && submission.metrics.light || 0) +
+          '%，通風指數 ' + Number(submission.metrics && submission.metrics.vent || 0) +
+          '%，樹型符合度 ' + Number(submission.metrics && submission.metrics.score || 0) + '%。',
+        attachment: {
+          url: imageUrl,
+          caption: '開啟 PNG 成果圖卡',
+          previewImageUrl: imageUrl
+        }
+      };
+      var padletResponse = UrlFetchApp.fetch('https://api.padlet.dev/v1/boards/' + encodeURIComponent(boardId) + '/posts', {
+        method: 'post',
+        contentType: 'application/vnd.api+json',
+        headers: { 'X-API-KEY': apiKey },
+        payload: JSON.stringify({
+          data: {
+            type: 'post',
+            attributes: { content: content, color: 'green', status: 'approved' }
+          }
+        }),
+        muteHttpExceptions: true
+      });
+
+      var status = padletResponse.getResponseCode();
+      if (status < 200 || status >= 300) {
+        driveFile.setTrashed(true);
+        driveFile = null;
+        throw new Error('Padlet API 回應錯誤（HTTP ' + status + '），請檢查 API key 與看板權限');
+      }
+
+      var responseBody = JSON.parse(padletResponse.getContentText() || '{}');
+      var postUrl = responseBody && responseBody.data && responseBody.data.attributes &&
+        responseBody.data.attributes.webUrl && responseBody.data.attributes.webUrl.live;
+      if (!postUrl) postUrl = 'https://padlet.com/tntcsh/padlet-s026ejztqkomsubu8djn';
+
+      submission.padletPostUrl = postUrl;
+      submission.padletImageFileId = driveFile.getId();
+      saveSubmission_(submission);
+      return jsonOutput_({ ok: true, padletPostUrl: postUrl });
+    } finally {
+      lock.releaseLock();
+    }
+  } catch (error) {
+    return jsonOutput_({ ok: false, error: safeError_(error) });
+  }
+}
+
+function requireRoomCode_(provided) {
+  var expected = PropertiesService.getScriptProperties().getProperty('ROOM_CODE');
+  if (!expected || expected.length < 12) throw new Error('教師尚未設定至少 12 字元的 ROOM_CODE');
+  if (String(provided || '') !== expected) throw new Error('班級通行碼錯誤');
+}
+
+function getImageFolder_() {
+  var properties = PropertiesService.getScriptProperties();
+  var folderId = properties.getProperty('PADLET_IMAGE_FOLDER_ID');
+  if (folderId) return DriveApp.getFolderById(folderId);
+  var folder = DriveApp.createFolder('植物整枝修剪 Padlet 圖卡');
+  properties.setProperty('PADLET_IMAGE_FOLDER_ID', folder.getId());
+  return folder;
+}
+
+function getSheet_() {
+  var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  if (!spreadsheet) throw new Error('請從 Google 試算表的「擴充功能 → Apps Script」建立綁定指令碼');
+  var sheet = spreadsheet.getSheets()[0];
+  if (sheet.getLastRow() === 0) sheet.appendRow(['id', 'payload', 'updatedAt']);
+  return sheet;
+}
+
+function findSubmission_(id) {
+  var sheet = getSheet_();
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return null;
+  var rows = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][0]) === id && rows[i][1]) {
+      try { return JSON.parse(rows[i][1]); } catch (error) { return null; }
+    }
+  }
+  return null;
+}
+
+function readSubmissions_() {
+  var sheet = getSheet_();
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  return sheet.getRange(2, 2, lastRow - 1, 1).getValues()
+    .map(function (row) {
+      try { return JSON.parse(row[0]); } catch (error) { return null; }
+    })
+    .filter(function (item) { return item !== null; });
+}
+
+function saveSubmission_(submission) {
+  var sheet = getSheet_();
+  var lastRow = sheet.getLastRow();
+  if (lastRow >= 2) {
+    var ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (var i = 0; i < ids.length; i++) {
+      if (String(ids[i][0]) === String(submission.id)) {
+        sheet.getRange(i + 2, 2, 1, 2).setValues([[JSON.stringify(submission), new Date()]]);
+        return;
+      }
+    }
+  }
+  sheet.appendRow([String(submission.id), JSON.stringify(submission), new Date()]);
+}
+
+function jsonOutput_(value) {
+  return ContentService.createTextOutput(JSON.stringify(value))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function safeError_(error) {
+  return String(error && error.message ? error.message : '發生未知錯誤').slice(0, 240);
+}
