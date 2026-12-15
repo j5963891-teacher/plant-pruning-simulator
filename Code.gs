@@ -58,7 +58,7 @@ function doPost(e) {
         attachment: {
           url: imageUrl,
           caption: '開啟 PNG 成果圖卡',
-          previewImageUrl: imageUrl
+          
         }
       };
       var padletResponse = UrlFetchApp.fetch('https://api.padlet.dev/v1/boards/' + encodeURIComponent(boardId) + '/posts', {
@@ -68,7 +68,7 @@ function doPost(e) {
         payload: JSON.stringify({
           data: {
             type: 'post',
-            attributes: { content: content, color: 'green', status: 'approved' }
+            attributes: { content: content, color: 'green' }
           }
         }),
         muteHttpExceptions: true
