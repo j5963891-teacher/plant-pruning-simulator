@@ -1081,6 +1081,7 @@
                 dayText.textContent = '授粉當天';
                 growth.textContent = state.pollenLoaded ? '花粉已沾在工具上，請將它移到另一朵花的柱頭。' : '先用工具從花藥沾取花粉，再將花粉送到另一朵花的柱頭。';
                 progress.style.width = '0%';
+                advance.textContent = '推進到第 3 天';
                 advance.disabled = true;
                 harvest.classList.add('hidden');
                 return;
@@ -1090,6 +1091,7 @@
                 badge.textContent = '授粉成功，待掛標籤';
                 dayText.textContent = '授粉當天';
                 growth.textContent = '花粉已到達柱頭。掛上標籤後，才能開始模擬果實發育。';
+                advance.textContent = '推進到第 3 天';
                 advance.disabled = true;
                 progress.style.width = '0%';
                 harvest.classList.add('hidden');
