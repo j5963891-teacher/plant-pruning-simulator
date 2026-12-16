@@ -1,7 +1,7 @@
 /**
  * Receives anonymous simulator cards from the GitHub Pages app,
  * stores each PNG in Google Drive, then creates a Padlet post.
- * This script must be bound to a Google Sheet before deployment.
+ * Bind this project to a Google Sheet before deploying it as a web app.
  * Required Script Properties: PADLET_API_KEY, PADLET_BOARD_ID, ROOM_CODE.
  */
 
@@ -50,6 +50,9 @@ function doPost(e) {
 
       var subject = '整枝修剪成果｜' + String(submission.modeName || submission.modeId).slice(0, 80) +
         '｜第 ' + Math.max(1, Number(submission.year) || 1) + ' 年｜' + String(submission.id).slice(-4);
+      var year = Math.max(1, Number(submission.year) || 1);
+      var naturalModes = ['vase', 'opencenter', 'spindle', 'conical', 'round'];
+      var pruningTypeOptionId = naturalModes.indexOf(String(submission.modeId)) >= 0 ? 'qbQl0' : '39gH8';
       var content = {
         subject: subject,
         body: '植物整枝修剪互動模擬成果圖卡。透光率 ' + Number(submission.metrics && submission.metrics.light || 0) +
@@ -57,18 +60,31 @@ function doPost(e) {
           '%，樹型符合度 ' + Number(submission.metrics && submission.metrics.score || 0) + '%。',
         attachment: {
           url: imageUrl,
-          caption: '開啟 PNG 成果圖卡',
-          
+          caption: '開啟 PNG 成果圖卡'
         }
       };
       var padletResponse = UrlFetchApp.fetch('https://api.padlet.dev/v1/boards/' + encodeURIComponent(boardId) + '/posts', {
         method: 'post',
         contentType: 'application/vnd.api+json',
-        headers: { 'X-API-KEY': apiKey },
+        headers: {
+          'X-API-KEY': apiKey,
+          'Accept': 'application/vnd.api+json'
+        },
         payload: JSON.stringify({
           data: {
             type: 'post',
-            attributes: { content: content, color: 'green' }
+            attributes: {
+              content: content,
+              color: 'green',
+              // These field IDs and option IDs belong to the configured class Padlet.
+              // The board marks all four fields as required for every post.
+              customFields: {
+                Nu6eFZnU: pruningTypeOptionId,
+                eT7ebiEY: '完成第 ' + year + ' 年的' + String(submission.modeName || submission.modeId) + '整枝模擬，培育目標樹型。',
+                gR4kUA2Y: '依據枝條結構與透光率、通風指數及樹型符合度進行修剪判斷。',
+                QE9EfB9I: '植物整枝修剪互動模擬器（系統產生的匿名成果圖卡）'
+              }
+            }
           }
         }),
         muteHttpExceptions: true
@@ -76,9 +92,10 @@ function doPost(e) {
 
       var status = padletResponse.getResponseCode();
       if (status < 200 || status >= 300) {
+        var responseDetail = padletResponse.getContentText() || '';
         driveFile.setTrashed(true);
         driveFile = null;
-        throw new Error('Padlet API 回應錯誤（HTTP ' + status + '），請檢查 API key 與看板權限');
+        throw new Error('Padlet API 回應錯誤（HTTP ' + status + '）' + formatPadletError_(responseDetail, apiKey));
       }
 
       var responseBody = JSON.parse(padletResponse.getContentText() || '{}');
@@ -196,4 +213,24 @@ function jsonOutput_(value) {
 
 function safeError_(error) {
   return String(error && error.message ? error.message : '發生未知錯誤').slice(0, 240);
+}
+
+function formatPadletError_(responseBody, apiKey) {
+  var detail = String(responseBody || '').trim();
+  if (!detail) return '，回應本文為空';
+  try {
+    var parsed = JSON.parse(detail);
+    if (parsed && Array.isArray(parsed.errors) && parsed.errors.length) {
+      detail = parsed.errors.map(function (item) {
+        return [item.status, item.title, item.detail].filter(Boolean).join(' ');
+      }).join(' | ');
+    } else if (parsed && parsed.error) {
+      detail = typeof parsed.error === 'string' ? parsed.error : JSON.stringify(parsed.error);
+    } else {
+      detail = JSON.stringify(parsed);
+    }
+  } catch (ignore) {}
+  if (apiKey) detail = detail.split(apiKey).join('[已隱去]');
+  detail = detail.replace(/\s+/g, ' ').slice(0, 420);
+  return detail ? '，原因：' + detail : '，未提供錯誤細節';
 }

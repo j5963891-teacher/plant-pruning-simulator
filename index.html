@@ -33,6 +33,19 @@
         .cursor-thinning { cursor: cell; }
         .cursor-bending { cursor: grab; }
         .cursor-bending:active { cursor: grabbing; }
+        .pollination-tool { background: #faf8f5; border-color: #dcd6c8; color: #4a463d; }
+        .pollination-tool.active { background: #eef4ed; border-color: #4a7c44; color: #23451f; box-shadow: 0 3px 10px rgba(45,90,39,.15); }
+        .pollination-svg-label { font: 700 19px 'Noto Sans TC', sans-serif; fill: #354d31; }
+        .pollination-svg-caption { font: 500 14px 'Noto Sans TC', sans-serif; fill: #666155; }
+        .pollination-tag-svg-text { font: 700 11px 'Noto Sans TC', sans-serif; fill: #5d4822; }
+        .pollination-tag-svg-small { font: 10px 'Noto Sans TC', sans-serif; fill: #7c6a48; }
+        .petunia-petal { fill: url(#petuniaPetal); stroke: #a35dc0; stroke-width: 2; }
+        .anther-target, #stigma-target { cursor: pointer; }
+        .target-ring { opacity: .75; }
+        .anther-target:hover .target-ring, #stigma-target:hover .target-ring { stroke-width: 4; opacity: 1; }
+        #pollen-transfer-path { animation: pollen-path-dash 1.2s linear infinite; }
+        @keyframes pollen-path-dash { to { stroke-dashoffset: -28; } }
+        @media (prefers-reduced-motion: reduce) { #pollen-transfer-path { animation: none; } }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -58,6 +71,11 @@
 
             <!-- 右側控制列：模式切換 + 分享/教師牆 -->
             <div class="flex flex-wrap items-center gap-2.5">
+                <div class="flex rounded-lg bg-[#122115] p-0.5 border border-[#34543a]" aria-label="選擇教學模擬">
+                    <button id="tab-pruning" onclick="switchFeature('pruning')" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all bg-[#4a7c44] text-white shadow" aria-pressed="true">🌳 整枝修剪</button>
+                    <button id="tab-pollination" onclick="switchFeature('pollination')" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all text-[#a3c2a8] hover:text-white" aria-pressed="false">🌸 矮牽牛授粉</button>
+                </div>
+                <div id="pruning-controls" class="flex flex-wrap items-center gap-2.5">
                 <!-- 整枝系統切換與樹型選單 -->
                 <div class="flex flex-wrap items-center gap-2 bg-[#1a2e1e] p-1.5 rounded-xl border border-[#34543a]">
                     <div class="flex rounded-lg bg-[#122115] p-0.5">
@@ -82,6 +100,7 @@
                         <span>大家成果牆</span>
                         <span id="gallery-count-badge" class="px-1.5 py-0.5 text-[11px] rounded-full bg-[#2d5a27] text-white font-bold">0</span>
                     </button>
+                </div>
                 </div>
             </div>
         </div>
@@ -315,6 +334,140 @@
             </div>
         </section>
 
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 視圖 3：矮牽牛人工授粉與果實成熟模擬       -->
+    <!-- ========================================== -->
+    <main id="pollination-view" class="hidden flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 w-full">
+            <section class="lg:col-span-3 flex flex-col gap-3">
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#e2ddd0]">
+                    <h2 class="text-sm font-bold text-[#2c352d] mb-2 flex items-center gap-2"><span>🧰</span> 授粉工具</h2>
+                    <p class="text-xs text-[#666155] leading-relaxed mb-3">選一種工具，先點左側花朵的花藥沾取花粉，再點右側花朵中央的柱頭。</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="pollination-tool-brush" onclick="selectPollinationTool('brush')" class="pollination-tool active p-3 rounded-xl border text-left transition">
+                            <span class="text-2xl block mb-1">🖌️</span><span class="font-bold text-sm">毛筆</span><span class="block text-[11px] opacity-75 mt-0.5">輕觸花藥與柱頭</span>
+                        </button>
+                        <button id="pollination-tool-swab" onclick="selectPollinationTool('swab')" class="pollination-tool p-3 rounded-xl border text-left transition">
+                            <span class="text-2xl block mb-1">⚪</span><span class="font-bold text-sm">棉花棒</span><span class="block text-[11px] opacity-75 mt-0.5">輕觸花藥與柱頭</span>
+                        </button>
+                    </div>
+                    <div id="pollination-instruction" class="mt-3 p-3 rounded-xl bg-[#f4f7f4] border border-[#d5e2d5] text-xs leading-relaxed" aria-live="polite">步驟 1：將工具移到左邊花朵的橘黃色花藥上，沾取花粉。</div>
+                    <button onclick="resetPollination()" class="mt-3 w-full py-2 rounded-xl bg-[#f2efe9] hover:bg-[#e5e0d5] text-[#4a463d] text-xs font-semibold">重新開始授粉</button>
+                </div>
+                <div class="bg-[#fff8e1] rounded-2xl p-4 border border-[#f2d88b] text-xs text-[#6d4c1d] leading-relaxed space-y-2">
+                    <div class="font-bold text-sm">🔬 操作觀察</div>
+                    <p>花粉從花藥轉移到另一朵花的柱頭，完成授粉。畫面中的花朵為教學示意，矮牽牛通常以花朵與花粉成熟狀態適合時進行授粉。</p>
+                    <p>成功授粉後掛上標籤，方便記錄親本組合與日期。</p>
+                </div>
+            </section>
+
+            <section class="lg:col-span-6 flex flex-col bg-white rounded-2xl shadow-sm border border-[#e2ddd0] overflow-hidden">
+                <div class="px-4 py-3 bg-[#faf8f4] border-b border-[#ebe6da] flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="font-bold text-[#233d28]">🌸 矮牽牛授粉台</h2>
+                        <p class="text-[11px] text-[#666155]">花粉來源 A → 授粉花朵 B</p>
+                    </div>
+                    <span id="pollination-stage-badge" class="px-2.5 py-1 rounded-lg bg-[#f3ebd9] text-[#6d4c1d] text-xs font-bold border border-[#e3d4b4]">尚未授粉</span>
+                </div>
+                <div class="flex-1 min-h-[360px] sm:min-h-[440px] bg-gradient-to-b from-[#fffdf8] to-[#eef5e9] p-2 sm:p-4">
+                    <svg id="pollination-scene" viewBox="0 0 800 470" role="img" aria-label="矮牽牛授粉操作示意圖" class="w-full h-full min-h-[340px]">
+                        <defs>
+                            <radialGradient id="petuniaPetal" cx="50%" cy="48%" r="65%"><stop offset="0" stop-color="#fff5ff"/><stop offset="0.55" stop-color="#d9a4ed"/><stop offset="1" stop-color="#8d45b3"/></radialGradient>
+                            <radialGradient id="petuniaCenter"><stop offset="0" stop-color="#f8e7a0"/><stop offset="1" stop-color="#f6bb43"/></radialGradient>
+                            <linearGradient id="stemGradient" x1="0" x2="1"><stop stop-color="#5b8b43"/><stop offset="1" stop-color="#9bbd67"/></linearGradient>
+                        </defs>
+                        <path d="M0 390 Q180 345 350 390 T800 382 V470 H0Z" fill="#e5efdc"/>
+                        <text x="205" y="42" text-anchor="middle" class="pollination-svg-label">花粉來源 A</text>
+                        <text x="595" y="42" text-anchor="middle" class="pollination-svg-label">授粉花朵 B</text>
+                        <path d="M205 240 C205 310 205 345 203 400" stroke="url(#stemGradient)" stroke-width="13" fill="none" stroke-linecap="round"/>
+                        <path d="M595 245 C595 310 600 350 598 402" stroke="url(#stemGradient)" stroke-width="13" fill="none" stroke-linecap="round"/>
+                        <ellipse cx="160" cy="335" rx="48" ry="19" transform="rotate(24 160 335)" fill="#77a957"/>
+                        <ellipse cx="640" cy="343" rx="48" ry="19" transform="rotate(-24 640 343)" fill="#77a957"/>
+                        <g id="donor-flower" transform="translate(205 190)">
+                            <ellipse class="petunia-petal" cx="0" cy="-56" rx="31" ry="60"/>
+                            <ellipse class="petunia-petal" cx="53" cy="-17" rx="31" ry="60" transform="rotate(72 53 -17)"/>
+                            <ellipse class="petunia-petal" cx="33" cy="45" rx="31" ry="60" transform="rotate(144 33 45)"/>
+                            <ellipse class="petunia-petal" cx="-33" cy="45" rx="31" ry="60" transform="rotate(216 -33 45)"/>
+                            <ellipse class="petunia-petal" cx="-53" cy="-17" rx="31" ry="60" transform="rotate(288 -53 -17)"/>
+                            <circle cx="0" cy="0" r="20" fill="url(#petuniaCenter)" stroke="#c98c37" stroke-width="2"/>
+                            <g class="anther-target" role="button" tabindex="0" aria-label="花藥，點擊沾取花粉" onclick="pollinationTap('anther')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pollinationTap('anther')}">
+                                <circle cx="0" cy="-2" r="34" fill="transparent"/>
+                                <circle cx="-9" cy="-6" r="5" fill="#f39a24"/><circle cx="9" cy="-6" r="5" fill="#e98719"/><circle cx="0" cy="8" r="5" fill="#ffc145"/>
+                                <circle cx="0" cy="-2" r="34" fill="none" stroke="#e68a20" stroke-width="2" stroke-dasharray="4 5" class="target-ring"/>
+                            </g>
+                        </g>
+                        <g id="recipient-bloom" transform="translate(595 190)">
+                            <g id="recipient-petals">
+                                <ellipse class="petunia-petal" cx="0" cy="-56" rx="31" ry="60"/>
+                                <ellipse class="petunia-petal" cx="53" cy="-17" rx="31" ry="60" transform="rotate(72 53 -17)"/>
+                                <ellipse class="petunia-petal" cx="33" cy="45" rx="31" ry="60" transform="rotate(144 33 45)"/>
+                                <ellipse class="petunia-petal" cx="-33" cy="45" rx="31" ry="60" transform="rotate(216 -33 45)"/>
+                                <ellipse class="petunia-petal" cx="-53" cy="-17" rx="31" ry="60" transform="rotate(288 -53 -17)"/>
+                                <circle cx="0" cy="0" r="20" fill="url(#petuniaCenter)" stroke="#c98c37" stroke-width="2"/>
+                                <g id="stigma-target" role="button" tabindex="0" aria-label="柱頭，點擊沾上花粉" onclick="pollinationTap('stigma')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pollinationTap('stigma')}">
+                                    <circle cx="0" cy="0" r="34" fill="transparent"/>
+                                    <circle cx="0" cy="0" r="8" fill="#4d7d3c" stroke="#fff" stroke-width="2"/>
+                                    <circle cx="0" cy="0" r="34" fill="none" stroke="#4d7d3c" stroke-width="2" stroke-dasharray="4 5" class="target-ring"/>
+                                </g>
+                            </g>
+                            <g id="recipient-fruit" class="hidden">
+                                <path d="M0 -13 C-28 -35 -38 -55 -31 -68 C-15 -61 -6 -50 0 -38 C6 -50 15 -61 31 -68 C38 -55 28 -35 0 -13Z" fill="#5e8e39" stroke="#456d2c" stroke-width="3"/>
+                                <ellipse cx="0" cy="2" rx="19" ry="26" fill="#86a849" stroke="#5d7e35" stroke-width="3"/>
+                                <path d="M0 25 C-2 43 -2 54 0 69" stroke="#5b8b43" stroke-width="5" fill="none" stroke-linecap="round"/>
+                                <path d="M-10 0 Q0 8 10 0" stroke="#b8cf83" stroke-width="2" fill="none"/>
+                            </g>
+                        </g>
+                        <g id="pollination-tag" class="hidden" transform="translate(650 275) rotate(7)">
+                            <path d="M-2 0 Q-18 16 -45 31" stroke="#8c6a3c" stroke-width="2" fill="none"/>
+                            <rect x="0" y="0" width="116" height="48" rx="5" fill="#fff7d6" stroke="#b89855" stroke-width="2"/>
+                            <text id="pollination-tag-text" x="58" y="20" text-anchor="middle" class="pollination-tag-svg-text">A × B</text>
+                            <text id="pollination-tag-date" x="58" y="36" text-anchor="middle" class="pollination-tag-svg-small">授粉日</text>
+                        </g>
+                        <path id="pollen-transfer-path" class="hidden" d="M245 185 C360 85 460 85 555 185" fill="none" stroke="#d7942d" stroke-width="3" stroke-dasharray="6 8"/>
+                        <g id="pollen-specks" class="hidden"><circle cx="300" cy="143" r="4" fill="#eaa52c"/><circle cx="380" cy="116" r="3" fill="#f4bd43"/><circle cx="475" cy="143" r="4" fill="#eaa52c"/></g>
+                        <g id="pollination-brush-icon" class="hidden" transform="translate(0 0)">
+                            <path d="M0 0 L28 -42" stroke="#8b5a2b" stroke-width="7" stroke-linecap="round"/><path d="M25 -40 L40 -58 L48 -51 L34 -34Z" fill="#f2c76d" stroke="#a57a34" stroke-width="2"/><circle class="tool-pollen" cx="43" cy="-53" r="4" fill="#efa92b"/>
+                        </g>
+                        <g id="pollination-swab-icon" class="hidden" transform="translate(0 0)">
+                            <path d="M0 0 L31 -39" stroke="#f5f3ed" stroke-width="8" stroke-linecap="round"/><path d="M28 -37 L39 -50" stroke="#fdfcf7" stroke-width="12" stroke-linecap="round"/><circle class="tool-pollen" cx="38" cy="-49" r="4" fill="#efa92b"/>
+                        </g>
+                        <text x="205" y="425" text-anchor="middle" class="pollination-svg-caption">輕觸花藥取粉</text>
+                        <text x="595" y="425" text-anchor="middle" class="pollination-svg-caption">柱頭接受花粉</text>
+                    </svg>
+                </div>
+                <div class="px-4 py-2.5 bg-[#faf8f4] border-t border-[#ebe6da] text-xs text-[#5c5649] flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#e68a20]"></span><span>可操作部位：花藥與柱頭</span>
+                    <span id="tool-pollen-status" class="ml-auto font-semibold text-[#6d4c1d]">工具尚未沾粉</span>
+                </div>
+            </section>
+
+            <section class="lg:col-span-3 flex flex-col gap-3">
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#e2ddd0]">
+                    <h2 class="text-sm font-bold text-[#2c352d] mb-2 flex items-center gap-2"><span>🏷️</span> 授粉標籤</h2>
+                    <label for="pollination-cross-label" class="block text-xs text-[#666155] mb-1">親本組合或標記</label>
+                    <input id="pollination-cross-label" type="text" maxlength="30" value="矮牽牛 A × 矮牽牛 B" class="w-full px-3 py-2 rounded-xl border border-[#dcd6c8] text-sm focus:outline-none focus:ring-2 focus:ring-[#4a7c44]">
+                    <button id="attach-pollination-tag" onclick="attachPollinationTag()" disabled class="mt-2 w-full py-2.5 rounded-xl bg-[#8c6a3c] hover:bg-[#6f512d] text-white text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed">掛上標籤</button>
+                    <p id="pollination-tag-status" class="mt-2 text-[11px] text-[#666155]" aria-live="polite">完成授粉後即可掛上標籤。</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#e2ddd0]">
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="text-sm font-bold text-[#2c352d] flex items-center gap-1.5"><span>⏳</span> 果實發育進度</h2>
+                        <span id="pollination-day" class="text-xs font-bold text-[#2d5a27]">授粉當天</span>
+                    </div>
+                    <div class="relative py-2 mb-2">
+                        <div class="h-1 bg-[#e5e0d5] rounded-full"></div>
+                        <div id="pollination-progress-bar" class="absolute top-2 left-0 h-1 bg-[#79a64a] rounded-full transition-all duration-500" style="width:0%"></div>
+                        <div class="flex justify-between text-[10px] text-[#666155] mt-2"><span>授粉</span><span>第 3 天</span><span>1 個月</span></div>
+                    </div>
+                    <p id="pollination-growth-status" class="text-xs leading-relaxed text-[#5c5649] mb-3">先完成授粉並掛上標籤，再推進模擬時間。</p>
+                    <button id="advance-pollination-time" onclick="advancePollinationTime()" disabled class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#558b2f] to-[#7ba548] text-white font-bold text-sm disabled:opacity-40 disabled:cursor-not-allowed">推進到第 3 天</button>
+                    <button id="harvest-petunia-fruit" onclick="harvestPetuniaFruit()" disabled class="hidden mt-2 w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#bf7b2d] to-[#d69b42] text-white font-bold text-sm disabled:opacity-40">🌰 採收蒴果</button>
+                </div>
+                <div id="pollination-harvest-note" class="hidden p-3 rounded-xl bg-[#e8f5e9] border border-[#a5d6a7] text-xs text-[#1b5e20] leading-relaxed" aria-live="polite"></div>
+            </section>
+        </div>
     </main>
 
     <!-- ========================================== -->
@@ -760,6 +913,247 @@
         let customSyncUrl = localStorage.getItem(STORAGE_KEY_SYNC_URL) || '';
         let customRoomCode = localStorage.getItem(STORAGE_KEY_ROOM_CODE) || '';
         let syncPollTimer = null;
+
+        // 矮牽牛授粉教學流程，與整枝成果資料分開保存於目前頁面狀態。
+        let activeFeature = 'pruning';
+        let pollinationState = {
+            tool: 'brush',
+            pollenLoaded: false,
+            pollinated: false,
+            tagged: false,
+            day: 0,
+            harvested: false,
+            tagText: '',
+            tagDate: ''
+        };
+
+        function switchFeature(feature) {
+            activeFeature = feature === 'pollination' ? 'pollination' : 'pruning';
+            const isPollination = activeFeature === 'pollination';
+            document.getElementById('simulator-view').classList.toggle('hidden', isPollination);
+            document.getElementById('pollination-view').classList.toggle('hidden', !isPollination);
+            document.getElementById('pruning-controls').classList.toggle('hidden', isPollination);
+
+            const pruningTab = document.getElementById('tab-pruning');
+            const pollinationTab = document.getElementById('tab-pollination');
+            pruningTab.className = isPollination
+                ? 'px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all text-[#a3c2a8] hover:text-white'
+                : 'px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all bg-[#4a7c44] text-white shadow';
+            pollinationTab.className = isPollination
+                ? 'px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all bg-[#4a7c44] text-white shadow'
+                : 'px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all text-[#a3c2a8] hover:text-white';
+            pruningTab.setAttribute('aria-pressed', String(!isPollination));
+            pollinationTab.setAttribute('aria-pressed', String(isPollination));
+
+            if (isPollination) {
+                const gallery = document.getElementById('gallery-view');
+                gallery.classList.add('hidden');
+                gallery.classList.remove('flex');
+                stopSyncPolling();
+            } else {
+                resizeCanvas();
+            }
+        }
+
+        function selectPollinationTool(tool) {
+            if (tool !== 'brush' && tool !== 'swab') return;
+            if (pollinationState.pollenLoaded && tool !== pollinationState.tool) {
+                showPollinationInstruction('工具上已沾花粉，請先用同一工具完成柱頭授粉，再更換工具。');
+                return;
+            }
+            pollinationState.tool = tool;
+            document.getElementById('pollination-tool-brush').classList.toggle('active', tool === 'brush');
+            document.getElementById('pollination-tool-swab').classList.toggle('active', tool === 'swab');
+            updatePollinationUI();
+        }
+
+        function pollinationTap(target) {
+            if (pollinationState.pollinated) {
+                showPollinationInstruction('這朵花已完成授粉。請掛上標籤，再推進果實發育時間。');
+                return;
+            }
+            if (target === 'anther') {
+                if (!pollinationState.pollenLoaded) {
+                    pollinationState.pollenLoaded = true;
+                    const toolIcon = document.getElementById(pollinationState.tool === 'brush' ? 'pollination-brush-icon' : 'pollination-swab-icon');
+                    toolIcon.classList.remove('hidden');
+                    toolIcon.setAttribute('transform', 'translate(243 191)');
+                    showPollinationInstruction(`${pollinationState.tool === 'brush' ? '毛筆' : '棉花棒'}已沾到花粉。將工具移到右側花朵中央的柱頭。`);
+                } else {
+                    showPollinationInstruction('工具已沾取花粉，請將花粉送到右側花朵的柱頭。');
+                }
+                updatePollinationUI();
+                return;
+            }
+            if (target === 'stigma') {
+                if (!pollinationState.pollenLoaded) {
+                    showPollinationInstruction('先點左側花朵的橘黃色花藥沾取花粉，再點柱頭。');
+                    return;
+                }
+                pollinationState.pollinated = true;
+                pollinationState.pollenLoaded = false;
+                const usedTool = document.getElementById(stateToolIconId());
+                const unusedTool = document.getElementById(pollinationState.tool === 'brush' ? 'pollination-swab-icon' : 'pollination-brush-icon');
+                usedTool.setAttribute('transform', 'translate(586 191)');
+                unusedTool.classList.add('hidden');
+                document.getElementById('pollen-transfer-path').classList.remove('hidden');
+                document.getElementById('pollen-specks').classList.remove('hidden');
+                window.setTimeout(() => {
+                    usedTool?.classList.add('hidden');
+                    document.getElementById('pollen-transfer-path')?.classList.add('hidden');
+                    document.getElementById('pollen-specks')?.classList.add('hidden');
+                }, 1200);
+                showPollinationInstruction('授粉成功！花粉已沾到柱頭。接著填寫親本組合並掛上標籤。');
+                updatePollinationUI();
+            }
+        }
+
+        function showPollinationInstruction(message) {
+            document.getElementById('pollination-instruction').textContent = message;
+        }
+
+        function stateToolIconId() {
+            return pollinationState.tool === 'brush' ? 'pollination-brush-icon' : 'pollination-swab-icon';
+        }
+
+        function attachPollinationTag() {
+            if (!pollinationState.pollinated) return;
+            const input = document.getElementById('pollination-cross-label');
+            const label = input.value.trim();
+            if (!label) {
+                input.focus();
+                document.getElementById('pollination-tag-status').textContent = '請輸入親本組合或標記，再掛上標籤。';
+                return;
+            }
+            pollinationState.tagged = true;
+            pollinationState.tagText = label.slice(0, 30);
+            pollinationState.tagDate = new Date().toLocaleDateString('zh-TW');
+            document.getElementById('pollination-tag-text').textContent = pollinationState.tagText;
+            document.getElementById('pollination-tag-date').textContent = pollinationState.tagDate;
+            document.getElementById('pollination-tag').classList.remove('hidden');
+            document.getElementById('attach-pollination-tag').disabled = true;
+            input.readOnly = true;
+            document.getElementById('pollination-tag-status').textContent = `標籤已掛上：${pollinationState.tagText}`;
+            showPollinationInstruction('標籤已掛上。現在可以推進到第 3 天，觀察子房開始膨大。');
+            updatePollinationUI();
+        }
+
+        function advancePollinationTime() {
+            if (!pollinationState.tagged) return;
+            if (pollinationState.day === 0) {
+                pollinationState.day = 3;
+                showPollinationInstruction('模擬第 3 天：授粉花朵的花瓣凋落，子房開始膨大形成幼果。');
+            } else if (pollinationState.day === 3) {
+                pollinationState.day = 30;
+                showPollinationInstruction('模擬授粉約 1 個月：蒴果已成熟，可以採收。');
+            }
+            updatePollinationUI();
+        }
+
+        function harvestPetuniaFruit() {
+            if (pollinationState.day < 30 || pollinationState.harvested) return;
+            pollinationState.harvested = true;
+            document.getElementById('harvest-petunia-fruit').disabled = true;
+            document.getElementById('harvest-petunia-fruit').textContent = '✅ 已採收蒴果';
+            document.getElementById('pollination-harvest-note').textContent = `已採收「${pollinationState.tagText}」的矮牽牛蒴果。此為教學時間軸模擬，實際成熟速度會因品種與環境而異。`;
+            document.getElementById('pollination-harvest-note').classList.remove('hidden');
+            showPollinationInstruction('採收完成。可重新開始一輪授粉操作。');
+            updatePollinationUI();
+        }
+
+        function updatePollinationUI() {
+            const state = pollinationState;
+            const badge = document.getElementById('pollination-stage-badge');
+            const dayText = document.getElementById('pollination-day');
+            const growth = document.getElementById('pollination-growth-status');
+            const advance = document.getElementById('advance-pollination-time');
+            const harvest = document.getElementById('harvest-petunia-fruit');
+            const progress = document.getElementById('pollination-progress-bar');
+            const pollenStatus = document.getElementById('tool-pollen-status');
+            const tagButton = document.getElementById('attach-pollination-tag');
+
+            pollenStatus.textContent = state.pollenLoaded
+                ? `${state.tool === 'brush' ? '毛筆' : '棉花棒'}已沾花粉`
+                : '工具尚未沾粉';
+            tagButton.disabled = !state.pollinated || state.tagged;
+            if (!state.pollinated) {
+                badge.textContent = state.pollenLoaded ? '花粉已沾取' : '尚未授粉';
+                dayText.textContent = '授粉當天';
+                growth.textContent = state.pollenLoaded ? '花粉已沾在工具上，請將它移到另一朵花的柱頭。' : '先用工具從花藥沾取花粉，再將花粉送到另一朵花的柱頭。';
+                progress.style.width = '0%';
+                advance.disabled = true;
+                harvest.classList.add('hidden');
+                return;
+            }
+
+            if (!state.tagged) {
+                badge.textContent = '授粉成功，待掛標籤';
+                dayText.textContent = '授粉當天';
+                growth.textContent = '花粉已到達柱頭。掛上標籤後，才能開始模擬果實發育。';
+                advance.disabled = true;
+                progress.style.width = '0%';
+                harvest.classList.add('hidden');
+                return;
+            }
+
+            if (state.day === 0) {
+                badge.textContent = '已授粉並掛標籤';
+                dayText.textContent = '授粉當天';
+                growth.textContent = '標籤已記錄親本組合與日期。推進到第 3 天，觀察花瓣凋落與子房膨大。';
+                advance.textContent = '推進到第 3 天';
+                advance.disabled = false;
+                progress.style.width = '0%';
+                harvest.classList.add('hidden');
+            } else if (state.day === 3) {
+                badge.textContent = '第 3 天：幼果膨大';
+                dayText.textContent = '第 3 天';
+                growth.textContent = '花瓣已凋落，子房膨大成綠色幼果。再推進至約 1 個月，蒴果進入可採收階段。';
+                advance.textContent = '推進到 1 個月';
+                advance.disabled = false;
+                progress.style.width = '35%';
+                harvest.classList.add('hidden');
+            } else {
+                badge.textContent = state.harvested ? '已採收' : '1 個月：蒴果成熟';
+                dayText.textContent = '約 1 個月後';
+                growth.textContent = state.harvested ? '蒴果已採收，可重新開始新的授粉操作。' : '蒴果已達模擬採收時間，可以採收。';
+                advance.textContent = '已到達模擬採收期';
+                advance.disabled = true;
+                progress.style.width = '100%';
+                harvest.classList.remove('hidden');
+                harvest.disabled = state.harvested;
+            }
+
+            document.getElementById('recipient-petals').classList.toggle('hidden', state.day >= 3);
+            document.getElementById('stigma-target').classList.toggle('hidden', state.day >= 3);
+            document.getElementById('recipient-fruit').classList.toggle('hidden', state.day < 3);
+            document.getElementById('recipient-fruit').setAttribute('transform', state.day >= 30 ? 'scale(1.3)' : 'scale(1)');
+        }
+
+        function resetPollination() {
+            pollinationState = {
+                tool: 'brush', pollenLoaded: false, pollinated: false,
+                tagged: false, day: 0, harvested: false, tagText: '', tagDate: ''
+            };
+            document.getElementById('pollination-cross-label').value = '矮牽牛 A × 矮牽牛 B';
+            document.getElementById('pollination-cross-label').readOnly = false;
+            document.getElementById('pollination-tag').classList.add('hidden');
+            document.getElementById('pollination-tag-text').textContent = 'A × B';
+            document.getElementById('pollination-tag-date').textContent = '授粉日';
+            document.getElementById('pollination-brush-icon').classList.add('hidden');
+            document.getElementById('pollination-swab-icon').classList.add('hidden');
+            document.getElementById('pollen-transfer-path').classList.add('hidden');
+            document.getElementById('pollen-specks').classList.add('hidden');
+            document.getElementById('recipient-petals').classList.remove('hidden');
+            document.getElementById('stigma-target').classList.remove('hidden');
+            document.getElementById('recipient-fruit').classList.add('hidden');
+            document.getElementById('harvest-petunia-fruit').textContent = '🌰 採收蒴果';
+            document.getElementById('pollination-harvest-note').classList.add('hidden');
+            document.getElementById('pollination-tag-status').textContent = '完成授粉後即可掛上標籤。';
+            document.getElementById('pollination-tool-brush').classList.add('active');
+            document.getElementById('pollination-tool-swab').classList.remove('active');
+            showPollinationInstruction('步驟 1：將工具移到左邊花朵的橘黃色花藥上，沾取花粉。');
+            updatePollinationUI();
+        }
 
         // ==========================================
         // 3. 枝條資料結構與初始化
@@ -2266,7 +2660,21 @@
                         body: JSON.stringify({
                             action: 'submit-padlet',
                             roomCode: customRoomCode,
-                            submission: { id: payload.id, modeId: payload.modeId, modeName: TRAINING_MODES[payload.modeId]?.name || payload.modeId, year: payload.year, createdAt: payload.createdAt, metrics: { light: Number(payload.metrics?.light) || 0, vent: Number(payload.metrics?.vent) || 0, score: Number(payload.metrics?.score) || 0 }, branches: payload.branches },
+                            // Only send anonymous pruning data to the server. Names, seat numbers,
+                            // class names, and reflection notes remain in this browser.
+                            submission: {
+                                id: payload.id,
+                                modeId: payload.modeId,
+                                modeName: TRAINING_MODES[payload.modeId]?.name || payload.modeId,
+                                year: payload.year,
+                                createdAt: payload.createdAt,
+                                metrics: {
+                                    light: Number(payload.metrics?.light) || 0,
+                                    vent: Number(payload.metrics?.vent) || 0,
+                                    score: Number(payload.metrics?.score) || 0
+                                },
+                                branches: payload.branches
+                            },
                             imageBase64
                         })
                     });
@@ -2281,7 +2689,8 @@
                     saveLocalGallery();
                 } catch (err) {
                     console.warn('Padlet 自動分享失敗:', err);
-                    showToast('⚠️ 成果已保存在本機，但 Padlet 發文失敗。' + String(err?.message || '未知錯誤').slice(0, 220));
+                    const detail = String(err?.message || '未知錯誤').slice(0, 220);
+                    showToast(`⚠️ 成果已保存在本機，但 Padlet 發文失敗。${detail}`);
                     return;
                 }
             } else if (serverAvailable) {
@@ -2452,6 +2861,7 @@
         }
 
         function toggleGalleryView(forceShow = null) {
+            if (activeFeature !== 'pruning') switchFeature('pruning');
             const simView = document.getElementById('simulator-view');
             const galView = document.getElementById('gallery-view');
             const showGal = forceShow !== null ? forceShow : galView.classList.contains('hidden');
@@ -3181,9 +3591,9 @@
         window.addEventListener('touchend', handlePointerUp);
 
         window.addEventListener('resize', () => {
-            if (document.getElementById('gallery-view').classList.contains('hidden')) {
+            if (activeFeature === 'pruning' && document.getElementById('gallery-view').classList.contains('hidden')) {
                 resizeCanvas();
-            } else {
+            } else if (!document.getElementById('gallery-view').classList.contains('hidden')) {
                 renderGalleryGrid();
             }
         });
@@ -3195,6 +3605,7 @@
             updateSyncStatusUI();
             handleQueryParameters();
             detectClassroomServer();
+            updatePollinationUI();
         };
     </script>
 </body>
