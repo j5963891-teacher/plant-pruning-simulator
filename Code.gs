@@ -1,6 +1,6 @@
 /**
- * Receives anonymous simulator cards from the GitHub Pages app,
- * stores each PNG in Google Drive, then creates a Padlet post.
+ * Receives simulator cards and temporary title labels from the GitHub Pages app,
+ * stores each image in Google Drive, then creates a Padlet post.
  * Bind this project to a Google Sheet before deploying it as a web app.
  * Required Script Properties: PADLET_API_KEY, PADLET_BOARD_ID, ROOM_CODE.
  */
@@ -23,8 +23,10 @@ function doPost(e) {
 
     var submission = sanitizeSubmission_(request.submission);
     var imageBase64 = String(request.imageBase64 || '');
-    if (!imageBase64 || imageBase64.length > 2800000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64)) {
-      throw new Error('PNG 圖卡資料無效或超過大小限制');
+    var imageMimeType = String(request.imageMimeType || 'image/png');
+    var allowedImageTypes = ['image/png', 'image/jpeg'];
+    if (!allowedImageTypes.includes(imageMimeType) || !imageBase64 || imageBase64.length > 2800000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64)) {
+      throw new Error('圖片資料無效或超過大小限制');
     }
 
     var lock = LockService.getScriptLock();
@@ -42,14 +44,18 @@ function doPost(e) {
       if (!/^[A-Za-z0-9_-]{16,22}$/.test(boardId)) throw new Error('PADLET_BOARD_ID 格式錯誤');
 
       var bytes = Utilities.base64Decode(imageBase64);
-      var imageName = 'pruning-' + String(submission.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60) + '.png';
-      var blob = Utilities.newBlob(bytes, 'image/png', imageName);
+      var extension = imageMimeType === 'image/jpeg' ? '.jpg' : '.png';
+      var imageName = 'pruning-' + String(submission.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60) + extension;
+      var blob = Utilities.newBlob(bytes, imageMimeType, imageName);
       driveFile = getImageFolder_().createFile(blob);
       driveFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
       var imageUrl = 'https://drive.google.com/uc?export=view&id=' + driveFile.getId();
 
-      var subject = '整枝修剪成果｜' + String(submission.modeName || submission.modeId).slice(0, 80) +
-        '｜第 ' + Math.max(1, Number(submission.year) || 1) + ' 年｜' + String(submission.id).slice(-4);
+      var subject = buildPadletPostSubject_(
+        submission,
+        cleanPadletLabel_(request.studentName, 40) || '學生',
+        cleanPadletLabel_(request.studentSeat, 20)
+      );
       var year = Math.max(1, Number(submission.year) || 1);
       var naturalModes = ['vase', 'opencenter', 'spindle', 'conical', 'round'];
       var pruningTypeOptionId = naturalModes.indexOf(String(submission.modeId)) >= 0 ? 'qbQl0' : '39gH8';
@@ -60,7 +66,7 @@ function doPost(e) {
           '%，樹型符合度 ' + Number(submission.metrics && submission.metrics.score || 0) + '%。',
         attachment: {
           url: imageUrl,
-          caption: '開啟 PNG 成果圖卡'
+          caption: imageMimeType === 'image/jpeg' ? '學生上傳的成果照片' : '模擬器成果圖卡'
         }
       };
       var padletResponse = UrlFetchApp.fetch('https://api.padlet.dev/v1/boards/' + encodeURIComponent(boardId) + '/posts', {
@@ -112,6 +118,25 @@ function doPost(e) {
   } catch (error) {
     return jsonOutput_({ ok: false, error: safeError_(error) });
   }
+}
+
+/** Format optional student attribution for the Padlet title only. These labels are not saved in the sheet. */
+function cleanPadletLabel_(value, maxLength) {
+  return String(value == null ? '' : value)
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLength);
+}
+
+function buildPadletPostSubject_(submission, studentName, studentSeat) {
+  var name = cleanPadletLabel_(studentName, 40) || '學生';
+  var seat = cleanPadletLabel_(studentSeat, 20);
+  var nameAndSeat = [name, seat ? seat + '號' : ''].filter(Boolean).join('｜');
+  var modeName = String(submission.modeName || submission.modeId).slice(0, 80);
+  var year = Math.max(1, Number(submission.year) || 1);
+  return '整枝修剪成果｜' + nameAndSeat + '｜' + modeName +
+    '｜第 ' + year + ' 年｜' + String(submission.id).slice(-4);
 }
 
 /** Keep only non-identifying simulator data in the shared spreadsheet and gallery. */
