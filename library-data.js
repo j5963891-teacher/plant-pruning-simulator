@@ -1,6 +1,18 @@
 // Published catalog. Edit or replace this file to share updates.
 window.ACADEMY_LIBRARY = [
   {
+    "subject": "植物識別",
+    "chapter": "課程主簡報",
+    "title": "植物識別實習",
+    "url": "https://canva.link/ya0x3bjdw7xm8tm"
+  },
+  {
+    "subject": "植物識別",
+    "chapter": "課程亮點",
+    "title": "植物識別實習｜課程亮點與核心目標（4 頁）",
+    "url": "https://canva.link/zzy9qvxh69ycpr7"
+  },
+  {
     "subject": "園藝概論",
     "chapter": "第 5 章",
     "title": "花卉學第5章｜栽培介質與植物營養（ch_5.5）",

@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const subjects = ['生物','農業概論','園藝概論'];
+  const subjects = ['生物','農業概論','園藝概論','植物識別'];
   const key = 'chenhao-academy-library-v1';
   const $ = id => document.getElementById(id);
   const valid = r => {
