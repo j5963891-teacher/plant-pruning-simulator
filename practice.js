@@ -24,6 +24,14 @@
       localStorage.setItem('academy-garden-cert-added','1');
     }
   } catch {}
+  const horticulture=window.ACADEMY_PRACTICE?.find(r=>r.url==='https://j5963891-teacher.github.io/plant-pruning-simulator/horticulture-training.html');
+  try {
+    if(horticulture && !localStorage.getItem('academy-horticulture-added')){
+      if(!rows.some(r=>r.url===horticulture.url)) rows.unshift(horticulture);
+      localStorage.setItem(key,JSON.stringify(rows));
+      localStorage.setItem('academy-horticulture-added','1');
+    }
+  } catch {}
   function save(){try{localStorage.setItem(key,JSON.stringify(rows));return true}catch{$('notice').textContent='無法儲存，請匯出清單。';return false}}
   function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
   function reset(){editing=-1;$('form').reset();$('save').textContent='新增項目';$('cancel').hidden=true}

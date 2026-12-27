@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>園藝學科複習平台｜晨皓老師的植物診療師學院</title>
+<link rel="icon" href="crest.svg"><link rel="stylesheet" href="academy.css"><link rel="stylesheet" href="horticulture-training.css">
+<script src="assessment-bank.js?v=2" defer></script><script src="assessment-extra.js?v=2" defer></script><script src="horticulture-training.js?v=1" defer></script>
+</head><body>
+<div class="mast"><a class="brand" href="index.html"><i aria-hidden="true"></i>晨皓老師的植物診療師學院</a>
+<nav aria-label="學院導覽"><a href="index.html">首頁</a><a href="library.html">線上教材庫</a><a href="practice.html">修煉空間</a></nav></div>
+<header class="training-head"><div><a href="practice.html">← 返回修煉空間</a><p class="eyebrow">園藝學科・自主修煉</p><h1>園藝學科複習平台</h1><p>依主題練習、查看解析，整理自己的弱點。</p></div></header>
+<main class="training">
+<section id="setup" class="box"><h2>選擇訓練內容</h2>
+<p class="sub">選擇全部主題或指定主題，開始一輪練習。</p>
+<div class="settings"><label>訓練模式<select id="mode"><option value="study">練習模式・即時解析</option><option value="exam">模擬測驗・交卷後解析</option></select></label>
+<label>題數<select id="length"><option value="5">5 題</option><option value="10">10 題</option><option value="15" selected>15 題</option></select></label>
+<label>主題<select id="topic"></select></label></div>
+<p class="sub">指定主題的題數以該主題可用題目為上限。</p>
+<button id="start" class="primary">開始訓練 →</button>
+<p id="history" class="sub"></p></section>
+<section id="training" class="box" hidden>
+<div class="progress-line"><span id="position"></span><span id="points"></span></div>
+<progress id="progress" max="15" value="0"></progress>
+<p id="label" class="eyebrow"></p><h2 id="question"></h2>
+<div id="choices" class="choices"></div><p id="feedback" role="status" aria-live="polite"></p>
+<div class="actions"><button id="next" class="primary" disabled>下一題 →</button><button id="exit">結束本輪</button></div>
+</section>
+<section id="result" class="box" hidden><p class="eyebrow">本輪成果</p><h2 id="score"></h2><p id="breakdown" class="sub"></p>
+<div class="actions"><button id="retry" class="primary">重練錯題</button><button id="restart">重新設定</button></div>
+<h3>答案與解析</h3><div id="review"></div></section>
+<p class="sub">本平台使用學院自編複習題，適合課堂與自主練習。學習摘要僅保存在目前瀏覽器。</p>
+</main></body></html>
