@@ -1,8 +1,8 @@
 (() => {
   'use strict';
   const $=id=>document.getElementById(id), bank=window.ASSESSMENT_BANK;
-  const subjects=Object.keys(bank), key='chenhao-assessment-records-v1';
-  let records=[], active=null, last=null;
+  const subjects=Object.keys(bank);
+  let records=[], active=null, last=null, authenticated=false, generation=0;
   const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};
   const status=s=>{$('status').textContent=s};
   function options(node,items){node.replaceChildren();for(const [value,label] of items){const o=el('option',label);o.value=value;node.append(o)}}
@@ -17,13 +17,13 @@
       [4,15].includes(r.total??4) && Array.isArray(r.missed) &&
       r.missed.every(t=>typeof t==='string' && t.length<=40) && r.missed.length<=(r.total??4);
   }
-  try{const saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved))records=saved.filter(valid)}catch{}
-  function persist(){try{localStorage.setItem(key,JSON.stringify(records));return true}catch{status('瀏覽器無法儲存，請下載紀錄備份。');return false}}
-  function merge(list){
+  async function merge(list){
+    if(!authenticated)throw Error('請先登入。');
     if(!Array.isArray(list)||!list.every(valid))throw Error('invalid');
-    const ids=new Set(records.map(r=>r.id));let n=0;
-    for(const r of list)if(!ids.has(r.id)){records.push(r);ids.add(r.id);n++}
-    const saved=persist();renderTeacher();return {n,saved};
+    const next=records.slice(),ids=new Set(next.map(r=>r.id));let n=0;
+    for(const r of list)if(!ids.has(r.id)){next.push(r);ids.add(r.id);n++}
+    await AssessmentAuth.save(next);if(!authenticated)throw Error('請重新登入。');
+    records=next;renderTeacher();return {n};
   }
   function encode(r){
     const bytes=new TextEncoder().encode(JSON.stringify(r));
@@ -38,12 +38,23 @@
     a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
   }
   function mode(teacher){
+    generation++;authenticated=false;records=[];AssessmentAuth.logout();
+    $('teacherData').hidden=true;$('teacherLogin').hidden=false;
+    $('rows').replaceChildren();$('summary').textContent='';$('importCode').value='';
+    $('googleButton').replaceChildren();$('loginMessage').textContent='';
     $('student').hidden=teacher;$('teacher').hidden=!teacher;
     $('studentMode').setAttribute('aria-pressed',String(!teacher));
     $('teacherMode').setAttribute('aria-pressed',String(teacher));
-    status('');if(teacher)renderTeacher();
+    status('');if(teacher){
+      const current=generation;
+      AssessmentAuth.mount(saved=>{
+        if(current!==generation)return;
+        records=saved.filter(valid);authenticated=true;$('teacherLogin').hidden=true;$('teacherData').hidden=false;renderTeacher();
+      },message=>{if(current===generation)$('loginMessage').textContent=message});
+    }
   }
   $('studentMode').onclick=()=>mode(false);$('teacherMode').onclick=()=>mode(true);
+  $('logout').onclick=()=>mode(true);
   $('start').onclick=()=>{
     const classCode=$('classCode').value.trim(),seat=Number($('seat').value),unit=$('unit').value.trim();
     if(!/^[\p{L}\p{N}_-]{1,24}$/u.test(classCode)||!Number.isInteger(seat)||seat<1||seat>99||!unit){
@@ -75,11 +86,10 @@
     const id=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
     const total=bank[active.subject].length;
     last={version:1,id,...active,date:new Date().toISOString(),total,score:Math.round(correct*100/total),missed};
-    records.push(last);const saved=persist();
     $('score').textContent=(active.phase==='pre'?'前測':'後測')+'結果　'+correct+'/'+total+' 題，'+last.score+' 分';
     $('review').replaceChildren(...review.map(t=>el('p',t)));
     $('resultCode').value=encode(last);$('quiz').hidden=true;$('result').hidden=false;
-    status(saved?'已儲存本次紀錄。':'請立即下載本次紀錄。');active=null;
+    status('請將紀錄碼或下載檔案交給老師。');active=null;
   };
   $('again').onclick=()=>{$('result').hidden=true;$('setup').hidden=false;status('')};
   $('copy').onclick=async()=>{
@@ -87,16 +97,16 @@
     catch{$('resultCode').focus();$('resultCode').select();status('請手動複製已選取的紀錄碼。')}
   };
   $('download').onclick=()=>{if(last)download('assessment-'+last.classCode+'-'+last.seat+'-'+last.phase+'.json',JSON.stringify(last,null,2),'application/json')};
-  $('import').onclick=()=>{
-    try{const r=decode($('importCode').value.trim());const {n,saved}=merge([r]);$('importCode').value='';if(saved)status(n?'已匯入 1 筆紀錄。':'此紀錄已存在。')}
-    catch{status('紀錄碼格式錯誤。')}
+  $('import').onclick=async()=>{
+    try{const r=decode($('importCode').value.trim());const {n}=await merge([r]);$('importCode').value='';status(n?'已匯入 1 筆紀錄。':'此紀錄已存在。')}
+    catch(e){status(e.message==='invalid'?'紀錄碼格式錯誤。':e.message||'匯入失敗。')}
   };
   $('choose').onclick=()=>$('files').click();
   $('files').onchange=async()=>{
     let n=0,failed=0;
     for(const f of $('files').files)try{
       if(f.size>1000000)throw Error('size');
-      const data=JSON.parse(await f.text()),result=merge(Array.isArray(data)?data:[data]);n+=result.n;
+      const data=JSON.parse(await f.text()),result=await merge(Array.isArray(data)?data:[data]);n+=result.n;
     }catch{failed++}
     $('files').value='';status('已匯入 '+n+' 筆，無法讀取 '+failed+' 個檔案。');
   };
