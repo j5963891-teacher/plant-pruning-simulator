@@ -13,8 +13,9 @@
       Number.isInteger(r.seat) && r.seat>=1 && r.seat<=99 && subjects.includes(r.subject) &&
       typeof r.unit==='string' && r.unit.trim().length>0 && r.unit.length<=40 &&
       ['pre','post'].includes(r.phase) && Number.isFinite(Date.parse(r.date)) &&
-      [0,25,50,75,100].includes(r.score) && Array.isArray(r.missed) &&
-      r.missed.every(t=>typeof t==='string' && t.length<=40) && r.missed.length<=4;
+      Number.isInteger(r.score) && r.score>=0 && r.score<=100 &&
+      [4,15].includes(r.total??4) && Array.isArray(r.missed) &&
+      r.missed.every(t=>typeof t==='string' && t.length<=40) && r.missed.length<=(r.total??4);
   }
   try{const saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved))records=saved.filter(valid)}catch{}
   function persist(){try{localStorage.setItem(key,JSON.stringify(records));return true}catch{status('瀏覽器無法儲存，請下載紀錄備份。');return false}}
@@ -72,9 +73,10 @@
       review.push((i+1)+'. '+pair[0]+'　'+(ok?'答對':'答錯，正解為 '+choices.split('|')[answer]));
     }
     const id=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-    last={version:1,id,...active,date:new Date().toISOString(),score:correct*25,missed};
+    const total=bank[active.subject].length;
+    last={version:1,id,...active,date:new Date().toISOString(),total,score:Math.round(correct*100/total),missed};
     records.push(last);const saved=persist();
-    $('score').textContent=(active.phase==='pre'?'前測':'後測')+'結果　'+correct+'/4 題，'+last.score+' 分';
+    $('score').textContent=(active.phase==='pre'?'前測':'後測')+'結果　'+correct+'/'+total+' 題，'+last.score+' 分';
     $('review').replaceChildren(...review.map(t=>el('p',t)));
     $('resultCode').value=encode(last);$('quiz').hidden=true;$('result').hidden=false;
     status(saved?'已儲存本次紀錄。':'請立即下載本次紀錄。');active=null;
@@ -110,7 +112,8 @@
       const pre=g.pre?.score??null;
       const post=g.post&&(!g.pre||Date.parse(g.post.date)>=Date.parse(g.pre.date))?g.post.score:null;
       const missed=post!==null?(g.post.missed.join('、')||'無'):'—';
-      return {...g,pre,post,missed,delta:pre!==null&&post!==null?post-pre:null};
+      const comparable=pre!==null&&post!==null&&(g.pre.total??4)===(g.post.total??4);
+      return {...g,pre,post,missed,delta:comparable?post-pre:null};
     }).sort((a,b)=>a.classCode.localeCompare(b.classCode,'zh-Hant')||a.seat-b.seat||a.subject.localeCompare(b.subject,'zh-Hant')||a.unit.localeCompare(b.unit,'zh-Hant'));
   }
   function renderTeacher(){
