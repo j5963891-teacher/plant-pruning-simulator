@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" role="img" aria-label="晨光森林學院校徽">
+<defs>
+<path id="leaf" d="M0 0Q-15-6-11-18Q2-12 0 0" fill="#276041"/>
+<g id="branch">
+<path d="M42 87Q10 79 14 38" stroke="#82601b" fill="none" stroke-width="2"/>
+<use href="#leaf" transform="translate(15 47) rotate(27)"/>
+<use href="#leaf" transform="translate(17 60) rotate(-12)"/>
+<use href="#leaf" transform="translate(19 63) rotate(71)"/>
+<use href="#leaf" transform="translate(24 74) rotate(-35)"/>
+<use href="#leaf" transform="translate(30 80) rotate(55)"/>
+</g></defs>
+<use href="#branch"/><use href="#branch" transform="translate(160) scale(-1 1)"/>
+<g stroke="#af7619" stroke-width="3" stroke-linecap="round">
+<path d="M80 5v12M64 9l4 10M51 17l7 8M41 30l10 5M96 9l-4 10M109 17l-7 8M119 30l-10 5"/>
+<path fill="#efba4d" d="M50 56a30 30 0 0 1 60 0Z"/></g>
+<g stroke="#153c29" stroke-linejoin="round" stroke-width="3">
+<path fill="#ddaf55" d="M40 63Q60 59 80 74Q100 59 120 63L133 89Q106 83 80 94Q54 83 27 89Z"/>
+<path fill="#fff8df" d="M46 55Q64 53 80 68Q96 53 114 55L125 82Q100 78 80 91Q60 78 35 82Z"/>
+<path fill="#227148" d="M80 66Q76 39 51 41Q56 62 80 66Q81 40 110 37Q104 60 80 66V89Z"/></g></svg>

@@ -56,6 +56,7 @@
       const grid = el('div',undefined,'grid'); out.append(grid);
       for (const {r,i} of group) {
         const card = el('article',undefined,'card');
+        card.setAttribute('data-book',s);
         card.append(el('span',r.chapter,'tag'),el('h3',r.title));
         const actions = el('div',undefined,'actions');
         const a = el('a','開啟公開檢視 ↗','open');

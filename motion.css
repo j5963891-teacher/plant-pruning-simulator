@@ -1,0 +1,8 @@
+@media(prefers-reduced-motion:no-preference){
+ @view-transition{navigation:auto}
+ ::view-transition-old(root){animation:fade-out .18s ease-in both}
+ ::view-transition-new(root){animation:fade-in .28s ease-out both}
+ @keyframes fade-out{to{opacity:0}}
+ @keyframes fade-in{from{opacity:0}}
+}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*){animation:none}}

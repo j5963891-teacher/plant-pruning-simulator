@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'garden.html'), 'utf8');
 const appsScript = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 
 function loadHelper(name) {
@@ -66,7 +66,7 @@ test('hormone learning module is reachable from the shared module navigation', (
   for (const id of ['pair-auxin-high', 'pair-cytokinin-high', 'pair-ga-high', 'pair-aba-high']) {
     assert.match(html, new RegExp(`id="${id}"`));
   }
-  assert.match(html, /植物診療師養成學院/);
+  assert.match(html, /晨皓老師的植物診療師學院/);
   assert.match(html, /低濃度下調節生長與發育/);
   assert.match(html, /外施天然激素也可作為生長調節劑/);
   assert.match(html, /油菜素內酯（BR；別名蕓苔素內酯）/);

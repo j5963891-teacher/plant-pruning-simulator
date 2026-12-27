@@ -6,15 +6,18 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f3ed;color:#26392a;font-family:system-ui,"Noto Sans TC",sans-serif;line-height:1.55}header{background:#233d28;color:white;padding:22px max(20px,calc((100% - 1120px)/2))}header a{color:#d5ebd8}h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,42px);margin:12px 0 4px}main{max-width:1120px;margin:auto;padding:24px 18px 48px}.toolbar,.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px}.card,details{background:white;border:1px solid #dcded2;border-radius:15px;padding:20px}.card{display:flex;flex-direction:column;align-items:flex-start;gap:10px}.tag{background:#e7f0e3;color:#315b35;padding:3px 9px;border-radius:20px;font-size:13px}button,a.launch,input,select{font:inherit;border:1px solid #b8c9b8;border-radius:10px;padding:9px 14px;background:white;color:#28472e}button,summary{cursor:pointer}a.launch,.primary{background:#386342;color:white;text-decoration:none;border-color:#386342}.muted{color:#59685b;font-size:14px}details{margin-top:32px}summary{font-weight:700}form,label{display:grid;gap:8px}form{margin-top:14px;max-width:650px}input,select{width:100%}button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #c18427;outline-offset:3px}
 </style>
-<script src="practice-data.js?v=arena1" defer></script><script src="practice.js?v=arena1" defer></script>
-</head>
-<body>
-<header><a href="index.html">← 返回學院首頁</a><h1>🎯 修煉空間</h1><p>遊戲挑戰與課程複習入口</p></header>
+<script src="practice-data.js?v=3" defer></script><script src="practice.js?v=3" defer></script>
+<link rel="stylesheet" href="academy.css?v=3"><script defer src="academy.js?v=3"></script><link rel="icon" href="crest.svg"><link rel="stylesheet" href="motion.css"></head>
+<body class="practice"><div class="mast">
+<a class="brand" href="index.html"><i aria-hidden="true"></i>晨皓老師的植物診療師學院</a>
+<nav aria-label="學院導覽"><a href="index.html">首頁</a><a href="library.html">線上教材庫</a><a href="garden.html">實習庭園</a><a aria-current="page" href="practice.html">修煉空間</a></nav>
+<button id="project" aria-pressed="false">投影模式</button></div>
+<header><h1>修煉空間</h1><p>選擇挑戰，和同學一起練習</p></header>
 <main>
 <div class="toolbar"><input id="search" type="search" placeholder="搜尋遊戲或複習平台" aria-label="搜尋修煉項目"><select id="filter" aria-label="類型"><option>全部</option><option>互動遊戲</option><option>複習平台</option></select></div>
 <p id="count" class="muted" aria-live="polite"></p><section id="cards" class="grid" aria-label="修煉項目"></section>
 <details id="manage"><summary>教師修煉項目管理</summary>
-<p class="muted">修改先儲存在此瀏覽器。匯出修煉清單後，更新網站的 practice-data.js?v=arena1 並重新部署即可分享給學生。</p>
+<p class="muted">修改先儲存在此瀏覽器。匯出修煉清單後，更新網站的 practice-data.js 並重新部署即可分享給學生。</p>
 <form id="form">
 <label>名稱<input id="name" required maxlength="100"></label>
 <label>類型<select id="type"><option>互動遊戲</option><option>複習平台</option></select></label>

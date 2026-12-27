@@ -1,0 +1,33 @@
+body>header{
+ background:linear-gradient(90deg,#092b20f5,#113b2c99 54%,#113b2c77),url(orchard.webp) center 19%/max(100%,900px) auto !important;
+ border-bottom:3px double #c7a456
+}
+body>header h1{letter-spacing:.08em;color:#fff6d9}
+body>header p{color:#fff9e7!important;text-shadow:0 1px 4px #092818}
+#feature-module-nav{background:#102f24;border-color:#b18d4b}
+#feature-module-nav [aria-pressed=true]{background:#f8eccb;color:#133c2b;box-shadow:inset 0 0 0 1px #bd9649}
+#feature-module-nav a{background:#275540}
+@media(max-width:760px){body>header{background-position:center,68% 10%!important;background-size:auto,1300px auto!important}}
+.local-preview #student-qr-card,.garden-jump{display:none!important}
+@media(max-width:1023px){
+ #simulator-view .garden-jump{display:flex!important;gap:8px;position:sticky;top:4px;z-index:15;width:max-content;margin:auto;background:#153928;color:#fff7dc;border-radius:28px;box-shadow:0 2px 8px #16342133}
+ .garden-jump a{padding:10px 16px;font-size:14px}
+ .garden-jump a+a{border-left:1px solid #ba9954}
+ #plantCanvas,#tool-heading{scroll-margin-top:64px}
+}
+.garden-brand{background:#fff8e6;border:2px solid #bf9947;border-radius:50%;padding:6px;flex:none}
+.garden-brand img{width:58px}
+#simulator-view section>div.bg-white,#simulator-view section.bg-white,
+#pollination-view section>div.bg-white,.hormone-controls{
+ background:#fffdf6;border:1px solid #d1bb87;box-shadow:0 4px 14px #70471210
+}
+#simulator-view h2,#pollination-view h2,#hormone-view h2{font-family:"Noto Serif TC",serif;color:#173e2a;letter-spacing:.06em}
+#simulator-view .tool-btn,.pollination-tool{border-color:#cdb47c;background:#fbf5e7;color:#183e2c}
+#simulator-view .tool-btn.active,.pollination-tool.active{
+ background:linear-gradient(120deg,#113824,#28583c);color:#fffcee;border:1px solid #987327;
+ box-shadow:inset 0 0 0 3px #173924,inset 0 0 0 4px #ccaa63,0 3px 8px #122d201c
+}
+#simulator-view .tool-btn.active>div:first-child{color:#16402a;background:#ffedbc}
+#simulator-view button:focus-visible,header a:focus-visible,header button:focus-visible{outline:3px solid #e3a834;outline-offset:2px}
+@media(hover:hover){#simulator-view .tool-btn:hover{border-color:#815300;box-shadow:0 3px 10px #70521e38}}
+@media(max-width:760px){.garden-brand img{width:43px}}

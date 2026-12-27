@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { createHormoneSceneFrame } = require('../hormone-scene.js');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'garden.html'), 'utf8');
 
 function getModel() {
   const constants = ['HORMONE_SLIDERS', 'HORMONE_SCENARIO_PRESETS'].map(name => {
