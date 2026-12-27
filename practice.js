@@ -8,6 +8,12 @@
   }
   let rows=(window.ACADEMY_PRACTICE||[]).filter(valid), editing=-1;
   try {const saved=JSON.parse(localStorage.getItem(key)); if(Array.isArray(saved)&&saved.every(valid)) rows=saved} catch {}
+  const arena=window.ACADEMY_PRACTICE?.find(r=>r.url.endsWith('/arena'));
+  let added=false;try{added=!!localStorage.getItem('academy-arena-added')}catch{}
+  if(arena&&!rows.some(r=>r.url===arena.url)&&!added){
+    rows.unshift(arena);
+    try{localStorage.setItem(key,JSON.stringify(rows));localStorage.setItem('academy-arena-added','1')}catch{}
+  }
   function save(){try{localStorage.setItem(key,JSON.stringify(rows));return true}catch{$('notice').textContent='無法儲存，請匯出清單。';return false}}
   function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
   function reset(){editing=-1;$('form').reset();$('save').textContent='新增項目';$('cancel').hidden=true}
