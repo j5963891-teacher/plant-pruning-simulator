@@ -2,8 +2,8 @@
 <html lang="zh-Hant">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>技藝競賽學科訓練｜晨皓老師的植物診療師學院</title>
-<link rel="stylesheet" href="horticulture-training.css?v=7">
-<header><div class="line"><a href="practice.html"><img width="44" src="crest.svg" alt="">修煉空間</a><strong>技藝競賽學科訓練</strong><span id="who">訪客</span><button id="teacher" hidden>教師後台</button><button id="login">登入</button></div></header>
+<link rel="stylesheet" href="horticulture-training.css?v=8">
+<header><div class="line"><a href="practice.html"><img width="44" src="crest.svg" alt="">修煉空間</a><strong>技藝競賽學科訓練</strong><span id="who">訪客</span><button id="teacher-login">教師登入</button><button id="teacher" hidden>教師後台</button><button id="login">學生登入</button></div></header>
 <main>
 <div class="line"><span role="status" id="sync">正在讀取歷屆試題…</span><button id="retry" hidden>重試同步</button></div>
 <section id="home" hidden>
@@ -23,6 +23,8 @@
 <details><summary>題庫範圍與計分方式</summary><p id="scope"></p>題目依解答卷及教材出處分類。練習每答一題就記錄，模擬測驗交卷後才記錄。正確率包含重做，錯題答對後會移出錯題本。</details>
 </section>
 <section id="play" tabindex="-1" hidden></section>
+<section id="teacher-panel" hidden aria-label="教師學習紀錄後台"></section>
 </main>
 <dialog id="modal" aria-labelledby="title"><form method="dialog"><button>關閉</button></form><h2 id="title"></h2><div id="body"></div></dialog>
-<script src="horticulture-training.js?v=7"></script></html>
+<script src="teacher-dashboard.js?v=8"></script>
+<script src="horticulture-training.js?v=8"></script></html>

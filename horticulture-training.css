@@ -56,3 +56,15 @@ article,.hero,dialog{padding:16px}
 .choice[aria-pressed=true]{background:#135a42;color:white}
 @media(max-width:720px){#quick{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}#quick button{font-size:14px;padding:6px 1px}header a{order:-2}}
 @media(max-width:720px){#quick span{display:none}.hero .line:has(select){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.hero select{width:100%;display:block;padding:7px 2px;font-size:14px}.hero label{font-size:13px}}
+#teacher-panel{margin:18px 0;overflow-wrap:anywhere}
+.teacher-head{justify-content:space-between}
+.teacher-notice{color:#416957}
+.teacher-filters,.teacher-stats{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin:16px 0}
+.teacher-filters label{font-weight:600;min-width:0}
+.teacher-filters input,.teacher-filters select{display:block;width:100%;font:inherit;color:inherit;background:white;border:1px solid #bfd3c5;border-radius:10px;padding:9px;min-height:44px}
+.teacher-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.teacher-stats article{padding:14px}
+.teacher-list details{background:white;border:1px solid #d6e6da;border-radius:14px;padding:14px;margin:12px 0}
+.teacher-attempts{border-top:1px solid #d6e6da;margin-top:12px}
+.teacher-attempts p{margin:6px 0}
+@media(max-width:600px){.teacher-filters{grid-template-columns:1fr}.teacher-stats{gap:6px}.teacher-stats article{padding:8px}.teacher-stats h2{font-size:17px}}

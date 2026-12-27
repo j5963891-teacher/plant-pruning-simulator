@@ -4,7 +4,7 @@ const key=q=>q.year+'-'+q.number;
 const label=q=>q.year+' 年 '+(q.kind||'選擇題')+' 第 '+(q.originalNumber||q.number)+' 題';
 const letters='ABCD';
 const guestKey='academy.training.guest.v1';
-let bank=[], index, user, token, historyRows=[], pending=[], saving=false, failed='', session=0;
+let bank=[], index, user, token, historyRows=[], pending=[], saving=false, failed='', session=0, teacherView;
 function el(tag,text,cls){
   const e=document.createElement(tag);
   if(text!=null)e.textContent=text;
@@ -22,12 +22,16 @@ async function api(path,data,auth=token){
   const r=await fetch('https://knowledge-shooter.onrender.com/api/training/'+path,{
     method:data?'POST':'GET',headers,body:data?JSON.stringify(data):undefined,cache:'no-store',signal:AbortSignal.timeout(45000)
   });
-  if(!r.ok)throw Error(({401:'請重新登入',403:'沒有查看權限',409:'紀錄衝突',422:'答案尚未核定',503:'服務尚未就緒'})[r.status]||'服務錯誤 '+r.status);
+  if(!r.ok){
+    const error=Error(({401:'請重新登入',403:'沒有查看權限',409:'紀錄衝突',422:'答案尚未核定',503:'服務尚未就緒'})[r.status]||'服務錯誤 '+r.status);
+    error.status=r.status;throw error;
+  }
   return r.json();
 }
 function status(){
   $('who').textContent=user?.email||'訪客';
   $('teacher').hidden=user?.role!=='teacher';
+  $('teacher-login').hidden=!!user;
   $('login').textContent=user?'登出':'學生登入';
   $('retry').hidden=!user||!failed;
   $('sync').textContent=user?(pending.length?pending.length+' 筆未同步　'+(failed||'傳送中…'):'雲端紀錄已載入，無待傳資料'):(failed||'訪客練習只存於此瀏覽器，不會併入登入帳號。');
@@ -63,6 +67,7 @@ function record(q,answer){
   }
 }
 function guest(){
+  teacherView?.close();
   session++;
   user=token=null;
   pending=[];saving=false;failed='';
@@ -82,8 +87,8 @@ function dialog(title){
   return $('body');
 }
 let gis;
-async function login(renew=false){
-  const body=dialog('使用 Google 登入');
+async function login(renew=false,expectedRole=null){
+  const body=dialog(expectedRole==='teacher'?'教師 Google 登入':'使用 Google 登入');
   const mount=el('div','正在連接登入服務…');
   body.append(mount,el('p','共用設備請於完成後登出。若 Google 顯示 invalid_client，請通知老師檢查網站授權來源。'));
   try{
@@ -106,12 +111,14 @@ async function login(renew=false){
         const me=await api('me',null,credential);
         if(!mount.isConnected||!$('modal').open)return;
         if(!me.studentId||!Array.isArray(me.attempts))throw Error('登入回應格式錯誤');
+        if(expectedRole==='teacher'&&me.role!=='teacher')throw Error('此帳號沒有教師後台權限，請使用設備組授權帳號');
         if(renew&&me.studentId!==user.studentId)throw Error('請使用原帳號同步');
         user=me;token=credential;failed='';
         const ids=new Set(me.attempts.map(a=>a.id));
         pending=pending.filter(a=>!ids.has(a.id));
         historyRows=me.attempts.concat(pending);
         $('modal').close();status();dashboard();flush();
+        if(expectedRole==='teacher')teacherView.open();
       }catch(e){mount.textContent=e.message+'，請關閉後重試。'}
     }});
     mount.replaceChildren();
@@ -126,24 +133,17 @@ function mistakes(rows){
   const map=latest(rows);
   return bank.filter(q=>map.get(key(q))===false);
 }
-$('teacher').onclick=async()=>{
-  const body=dialog('學生學習狀況');
-  const list=el('div','讀取中…');
-  body.append(list);
-  try{
-    const {students}=await api('teacher');
-    if(!list.isConnected||!$('modal').open)return;
-    list.textContent=students.length?'共 '+students.length+' 位學生':'尚無作答紀錄';
-    for(const {email,attempts} of students){
-      const item=el('details');
-      item.append(el('summary',email+' · '+score(attempts)));
-      for(const topic of topics)item.append(el('p',topic+'　'+score(attempts.filter(a=>index.get(key(a))?.topic===topic))));
-      item.append(el('p','最近作答　'+(attempts.length?new Date(attempts.at(-1).createdAt).toLocaleString('zh-TW'):'—')),
-        el('p','待複習　'+(mistakes(attempts).map(label).join('、')||'無')));
-      list.append(item);
-    }
-  }catch(e){list.textContent=e.message}
-};
+teacherView=TrainingTeacherDashboard.create({
+  root:$('teacher-panel'),
+  fetchStudents:()=>api('teacher'),
+  lookup:a=>index?.get(key(a)),
+  questionLabel:label,
+  onOpen:()=>{$('home').hidden=true;$('play').hidden=true},
+  onClose:()=>{if(index)$('home').hidden=false},
+  reauth:()=>login(true,'teacher')
+});
+$('teacher-login').onclick=()=>login(false,'teacher');
+$('teacher').onclick=()=>{if(user?.role==='teacher')teacherView.open()};
 $('modal').onclose=()=>$('body').replaceChildren();
 $('login').onclick=()=>{
   if(!user)return login();
@@ -211,10 +211,10 @@ function start(source,count){
   const exam=$('mode').selectedIndex===1, play=$('play'), answers=[];
   let pos=0;
   $('home').hidden=true;play.hidden=false;
-  $('login').disabled=$('teacher').disabled=true;
+  $('login').disabled=$('teacher').disabled=$('teacher-login').disabled=true;
   function leave(){
     play.hidden=true;play.replaceChildren();$('home').hidden=false;
-    $('login').disabled=$('teacher').disabled=false;
+    $('login').disabled=$('teacher').disabled=$('teacher-login').disabled=false;
     dashboard();window.scrollTo(0,0);
   }
   function finish(){
