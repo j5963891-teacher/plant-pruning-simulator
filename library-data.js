@@ -2,6 +2,12 @@
 window.ACADEMY_LIBRARY = [
   {
     "subject": "生物",
+    "chapter": "第 4–6 章",
+    "title": "生命科學4-5、6",
+    "url": "https://canva.link/jjabynegekk1uqk"
+  },
+  {
+    "subject": "生物",
     "chapter": "第 5 章",
     "title": "生命科學5",
     "url": "https://canva.link/q6ztcfqxjrz4fot"
