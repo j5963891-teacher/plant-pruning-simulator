@@ -25,31 +25,52 @@ function harness() {
   }
   const pairs = ['pair-auxin-high', 'pair-cytokinin-high', 'pair-ga-high', 'pair-aba-high'].map(node);
   const document = { getElementById: node, querySelectorAll: () => pairs };
-  const context = vm.createContext({ document });
+  const scenes = [];
+  const context = vm.createContext({ document, updateHormoneScene: (values, model, context) => scenes.push({ values, model, context }) });
   const constants = ['HORMONE_SLIDERS', 'HORMONE_SCENARIO_PRESETS', 'HORMONE_CONTEXT_LABELS', 'HORMONE_TEACHING_PRESETS'].map(name => {
     const match = html.match(new RegExp(`const ${name} = \\{[\\s\\S]*?\\n        };`));
     assert.ok(match, name);
     return match[0];
   });
-  const functions = ['clampHormoneSignal', 'calculateHormoneModel', 'hormoneSignalWord', 'buildHormoneRelationshipInsights', 'renderHormoneRelationships', 'updateHormoneModel', 'clearHormonePairSelection', 'setHormonePreset', 'selectHormoneTeaching', 'applyHormonePair', 'resetHormoneModel'].map(name => {
+  const functions = ['clampHormoneSignal', 'calculateHormoneModel', 'hormoneSignalWord', 'buildHormoneRelationshipInsights', 'renderHormoneRelationships', 'updateHormoneModel', 'clearHormonePairSelection', 'setHormonePreset', 'selectHormoneTeaching', 'applyHormonePair', 'updateDwarfControls', 'setDwarfTreatment', 'toggleDwarfTreatment', 'resetDwarfTreatment', 'resetHormoneModel'].map(name => {
     const match = html.match(new RegExp(`function ${name}\\([\\s\\S]*?\\n        }`));
     assert.ok(match, name);
     return match[0];
   });
-  vm.runInContext(`${constants.join('\n')} let selectedHormoneKey = 'auxin', selectedHormonePair = ''; ${functions.join('\n')}`, context);
-  return { node, run: code => vm.runInContext(code, context) };
+  vm.runInContext(`${constants.join('\n')} let selectedHormoneKey = 'auxin', selectedHormonePair = '', dwarfSignal = 0, dwarfTreatmentEnabled = false; ${functions.join('\n')}`, context);
+  return { node, scenes, run: code => vm.runInContext(code, context) };
 }
 
 test('each hormone loads a scenario, updates the plant and marks its button', () => {
-  const { node, run } = harness();
+  const { node, scenes, run } = harness();
   for (const key of ['auxin', 'ga', 'cytokinin', 'ethylene', 'aba', 'br']) {
     run(`selectHormoneTeaching('${key}')`);
     assert.equal(node(`hormone-select-${key}`).attributes['aria-pressed'], 'true');
     assert.ok(node('hormone-selected-explanation').textContent.length > 10);
     assert.ok(node('hormone-output-elongation').textContent);
-    assert.ok(node('hormone-shoot').attributes.transform);
+    assert.ok(scenes.at(-1).model.elongation >= 0);
+    assert.equal(scenes.at(-1).values[key], 78);
   }
-  assert.equal(node('hormone-br-details').open, true);
+  assert.ok(node('hormone-br-readout').textContent);
+});
+
+test('dwarf treatment presets, slider and reset update the scene and controls', () => {
+  const { node, scenes, run } = harness();
+  run('toggleDwarfTreatment()');
+  assert.equal(node('dwarf-toggle').attributes['aria-expanded'], 'true');
+  assert.equal(node('dwarf-preset-moderate').attributes['aria-pressed'], 'true');
+  assert.equal(scenes.at(-1).model.retardant, 45);
+  assert.equal(scenes.at(-1).model.injury, 0);
+  run('setDwarfTreatment(90)');
+  assert.equal(node('dwarf-preset-excess').attributes['aria-pressed'], 'true');
+  assert.ok(scenes.at(-1).model.injury > 0);
+  assert.match(node('dwarf-explanation').textContent, /受損/);
+  run('setDwarfTreatment(72)');
+  assert.equal(node('dwarf-readout').textContent, '72');
+  assert.equal(node('dwarf-preset-excess').attributes['aria-pressed'], 'false');
+  run('resetDwarfTreatment()');
+  assert.equal(node('dwarf-toggle').attributes['aria-expanded'], 'false');
+  assert.equal(scenes.at(-1).model.retardant, 0);
 });
 
 test('paired examples change branching and stress outputs', () => {

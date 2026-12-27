@@ -54,6 +54,48 @@
         .hormone-pair.active { background: #e8f5e9; color: #1e5124; border-color: #4a7c44; box-shadow: 0 2px 8px rgba(45,90,39,.12); }
         #feature-module-nav, #pruning-controls, #student-qr-card { max-width: 100%; min-width: 0; }
         #hormone-view button { min-width: 0; overflow-wrap: anywhere; }
+        .hormone-workbench {
+            display: grid;
+            grid-template-columns: minmax(260px, 310px) minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+        .hormone-controls, .hormone-display { min-width: 0; }
+        .hormone-display { position: sticky; top: 12px; }
+        .hormone-controls label { font-size: 15px; }
+        .hormone-controls input[type="range"] { cursor: pointer; min-height: 24px; }
+        .hormone-controls output { font-size: 14px; }
+        #dwarf-controls button[aria-pressed="true"] { background: #ead9b9; border-color: #8c6a3c; }
+        .hormone-controls input[type="range"] + p { display: none; }
+        .hormone-scene-frame {
+            overflow: hidden;
+            border: 1px solid #cbdcc2;
+            border-radius: 16px;
+            background: linear-gradient(to bottom, #f6fbf2 0%, #e5f0dd 81.25%, #e4d3b8 81.25%, #c9ab83 100%);
+        }
+        #hormone-plant-scene { display: block; width: 100%; height: auto; }
+        @media (min-width: 1000px) {
+            header > div.flex { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+        }
+        @media (min-width: 901px) {
+            #hormone-plant-scene { height: clamp(400px, 72vh, 760px); }
+            #hormone-view > section:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; }
+            #hormone-view > section:first-child > div { flex: 1; min-width: 0; }
+            #hormone-view > section:first-child > button { margin-top: 0; }
+        }
+        @media (min-width: 901px) and (max-height: 760px) {
+            .hormone-display { position: static; }
+        }
+        @media (max-width: 900px) {
+            .hormone-workbench { display: flex; flex-direction: column; }
+            .hormone-controls, .hormone-display { width: 100%; box-sizing: border-box; }
+            .hormone-display { order: -1; position: sticky; top: 0; z-index: 5; padding: 8px; }
+            .hormone-display > .flex { margin-bottom: 4px; }
+            .hormone-display h3 { font-size: 15px; }
+            .hormone-display .hormone-scene-frame { border-radius: 10px; }
+            #hormone-plant-scene { height: min(34vh, 320px); }
+            .hormone-display > p:not(#dwarf-scene-note) { display: none; }
+        }
         #student-qr-modal {
             width: min(560px, calc(100vw - 24px)); max-width: none;
             max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px);
@@ -394,36 +436,12 @@
             </button>
         </section>
 
-        <section class="grid grid-cols-1 md:grid-cols-2 gap-3" aria-label="植物激素與生長調節劑概念">
-            <article class="rounded-2xl border border-[#cde0cb] bg-[#eef4ed] p-4 text-xs leading-relaxed text-[#294629]">
-                <h3 class="font-bold text-sm mb-1">什麼是植物激素／植物荷爾蒙？</h3>
-                <p>植物體內產生、在低濃度下調節生長與發育的訊號分子。作用會依組織、發育階段及環境而改變，並由多條訊號共同調節。</p>
-            </article>
-            <article class="rounded-2xl border border-[#ead9b9] bg-[#fff8e9] p-4 text-xs leading-relaxed text-[#59451f]">
-                <h3 class="font-bold text-sm mb-1">植物生長調節劑是怎麼一回事？</h3>
-                <p>這是人為施用以調節植物生長的物質，可包含天然激素、合成類似物或抑制劑。因此「內生植物激素」與「外施生長調節劑」描述的是不同面向：外施天然激素也可作為生長調節劑。</p>
-            </article>
-        </section>
 
-        <section class="rounded-2xl bg-white p-4 shadow-sm border border-[#e2ddd0]">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div><h3 class="text-sm font-bold text-[#233d28]">六種植物激素</h3><p class="mt-1 text-[11px] text-[#666155]">五大傳統激素與油菜素內酯皆可點選。載入教學情境後，再拖動訊號滑桿觀察連動變化。</p></div>
-                <span class="text-[10px] text-[#777064]">選取按鍵會更新植株圖與作用解說</span>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" role="group" aria-label="選擇要探索的植物激素">
-                <button id="hormone-select-auxin" type="button" onclick="selectHormoneTeaching('auxin')" aria-pressed="true" class="hormone-choice active rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition">生長素<span class="block mt-1 text-[10px] font-normal">頂端優勢・根</span></button>
-                <button id="hormone-select-ga" type="button" onclick="selectHormoneTeaching('ga')" aria-pressed="false" class="hormone-choice rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition">吉貝素（激勃素／赤霉素）<span class="block mt-1 text-[10px] font-normal">伸長・萌發</span></button>
-                <button id="hormone-select-cytokinin" type="button" onclick="selectHormoneTeaching('cytokinin')" aria-pressed="false" class="hormone-choice rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition">細胞分裂素<span class="block mt-1 text-[10px] font-normal">分裂・側芽</span></button>
-                <button id="hormone-select-ethylene" type="button" onclick="selectHormoneTeaching('ethylene')" aria-pressed="false" class="hormone-choice rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition">乙烯<span class="block mt-1 text-[10px] font-normal">成熟・離層</span></button>
-                <button id="hormone-select-aba" type="button" onclick="selectHormoneTeaching('aba')" aria-pressed="false" class="hormone-choice rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition">離層酸（ABA）<span class="block mt-1 text-[10px] font-normal">休眠・逆境</span></button>
-                <button id="hormone-select-br" type="button" onclick="selectHormoneTeaching('br')" aria-pressed="false" class="hormone-choice rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition">油菜素內酯（蕓苔素內酯；BR）<span class="block mt-1 text-[10px] font-normal">伸長・分化</span></button>
-            </div>
-            <p class="mt-2 text-[10px] text-[#777064]">名稱註：此處依先前需求將「花粉素」視為油菜素內酯／蕓苔素內酯的指稱提示；「花粉素」不是此激素的標準名稱。</p>
-            <p id="hormone-selected-explanation" class="mt-3 rounded-xl border border-[#d5e2d5] bg-[#f4f7f4] p-3 text-xs leading-relaxed text-[#294629]" aria-live="polite"></p>
-        </section>
 
-        <section class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-            <div class="xl:col-span-4 bg-white rounded-2xl p-4 shadow-sm border border-[#e2ddd0]">
+
+
+        <section class="hormone-workbench">
+            <div class="hormone-controls bg-white rounded-2xl p-4 shadow-sm border border-[#e2ddd0]">
                 <div class="flex items-start justify-between gap-3 mb-3">
                     <div>
                         <h3 class="text-sm font-bold text-[#233d28]">調整情境與內生激素</h3>
@@ -439,6 +457,25 @@
                     <option value="ripening">果實成熟與離層</option>
                     <option value="dormancy">種子休眠與萌發準備</option>
                 </select>
+                <div class="mt-3 rounded-xl border border-[#e4d5b6] bg-[#fff8e9] p-3">
+                    <button id="dwarf-toggle" type="button" onclick="toggleDwarfTreatment()" aria-expanded="false" aria-controls="dwarf-controls" class="w-full rounded-lg bg-[#785728] hover:bg-[#65471e] px-3 py-2 text-left text-sm font-bold text-white">施用矮化劑</button>
+                    <div id="dwarf-controls" class="hidden mt-3">
+                        <p class="text-xs leading-relaxed text-[#59451f]">矮化劑屬外源植物生長調節劑。部分藥劑抑制吉貝素生合成，可能縮短節間。分枝反應依物種與情境而異。</p>
+                        <div class="mt-2 grid grid-cols-3 gap-1" role="group" aria-label="矮化劑對照">
+                            <button id="dwarf-preset-none" type="button" onclick="setDwarfTreatment(0)" aria-pressed="false" class="rounded-lg border border-[#d5c49e] bg-white px-1 py-2 text-xs font-bold text-[#59451f]">未施用</button>
+                            <button id="dwarf-preset-moderate" type="button" onclick="setDwarfTreatment(45)" aria-pressed="false" class="rounded-lg border border-[#d5c49e] bg-white px-1 py-2 text-xs font-bold text-[#59451f]">適量示意</button>
+                            <button id="dwarf-preset-excess" type="button" onclick="setDwarfTreatment(90)" aria-pressed="false" class="rounded-lg border border-[#d5c49e] bg-white px-1 py-2 text-xs font-bold text-[#59451f]">過量示意</button>
+                        </div>
+                        <div class="mt-3 flex items-center justify-between gap-2">
+                            <label for="dwarf-signal" class="text-xs font-bold text-[#59451f]">相對施用訊號</label>
+                            <output id="dwarf-readout" class="text-xs font-bold text-[#59451f]">0</output>
+                        </div>
+                        <input id="dwarf-signal" type="range" min="0" max="100" value="0" class="w-full accent-[#8c6a3c]" aria-label="矮化劑相對施用訊號">
+                        <p id="dwarf-explanation" class="mt-1 text-xs leading-relaxed text-[#59451f]" aria-live="polite"></p>
+                        <p class="mt-1 text-[10px] text-[#6d5735]">數值僅供定性對照，不代表田間劑量或適用濃度。</p>
+                        <button type="button" onclick="resetDwarfTreatment()" class="mt-2 rounded-lg border border-[#d5c49e] bg-white px-3 py-1.5 text-xs font-bold text-[#59451f]">重設矮化劑</button>
+                    </div>
+                </div>
                 <div class="mt-3 space-y-2.5">
                     <div class="p-2.5 rounded-xl bg-[#f6f8f3] border border-[#e2e8dc]">
                         <div class="flex items-center justify-between gap-2"><label for="hormone-auxin" class="text-xs font-bold text-[#243b24]">生長素（Auxin／IAA）</label><output id="hormone-auxin-readout" class="text-[11px] font-bold text-[#2d5a27]">58</output></div>
@@ -466,64 +503,63 @@
                         <p class="text-[10px] leading-relaxed text-[#666155]">與氣孔調節、乾旱反應及種子休眠相關。</p>
                     </div>
                 </div>
-                <details id="hormone-br-details" class="mt-3 rounded-xl border border-[#d9d2bf] bg-[#faf8f2] p-3">
-                    <summary class="cursor-pointer text-xs font-bold text-[#4a463d]">油菜素內酯（BR；別名蕓苔素內酯）延伸說明</summary>
+                <div id="hormone-br-details" class="mt-3 rounded-xl border border-[#d9d2bf] bg-[#faf8f2] p-3">
+                    <h4 class="text-xs font-bold text-[#4a463d]">油菜素內酯（BR；別名蕓苔素內酯）</h4>
                     <p class="mt-2 text-[10px] leading-relaxed text-[#666155]">可調整 BR 相對訊號，觀察細胞伸長、分化與環境反應如何參與整體趨勢。</p>
                     <div class="flex items-center justify-between gap-2 mt-2"><label for="hormone-br" class="text-xs font-bold text-[#243b24]">油菜素內酯相對訊號</label><output id="hormone-br-readout" class="text-[11px] font-bold text-[#2d5a27]">50</output></div>
                     <input id="hormone-br" type="range" min="0" max="100" value="50" class="w-full accent-[#4a7c44]" aria-label="油菜素內酯相對訊號強度">
-                </details>
-            </div>
-
-            <div class="xl:col-span-4 bg-white rounded-2xl p-4 shadow-sm border border-[#e2ddd0]">
-                <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
-                    <div><h3 class="text-sm font-bold text-[#233d28]">植株反應示意</h3><p id="hormone-context-label" class="text-[11px] text-[#666155]">一般營養生長</p></div>
-                    <span id="hormone-signal-label" class="px-2 py-1 rounded-lg bg-[#e8f5e9] border border-[#cde0cb] text-[10px] font-bold text-[#2e7d32]">依訊號整合更新</span>
                 </div>
-                <div class="rounded-xl border border-[#ebe6da] bg-gradient-to-b from-[#fffdf8] to-[#eef5e9] p-2">
-                    <svg id="hormone-plant-scene" viewBox="0 0 380 350" role="img" aria-label="依激素相對訊號變化的植株生長示意圖" class="w-full h-[300px] sm:h-[340px]">
-                        <path d="M0 278 Q95 257 190 280 T380 276 V350 H0Z" fill="#e5efdc"/>
-                        <g id="hormone-roots" stroke="#966d46" stroke-width="4" fill="none" stroke-linecap="round" opacity=".6">
-                            <path d="M175 276 C176 298 154 309 150 337"/><path d="M184 278 C190 300 181 317 184 343"/><path d="M193 278 C211 296 220 317 225 339"/><path d="M177 305 C161 313 159 323 159 331"/><path d="M198 304 C216 310 216 324 216 331"/>
-                        </g>
-                        <path d="M126 264 L135 316 Q190 331 245 316 L254 264Z" fill="#c88b5a" stroke="#936241" stroke-width="4"/>
-                        <path d="M120 260 Q190 270 260 260 L255 272 Q190 283 125 272Z" fill="#9c6b47"/>
-                        <g id="hormone-shoot">
-                            <path id="hormone-stem" d="M190 270 C186 226 194 178 190 105" stroke="#4f7e39" stroke-width="11" fill="none" stroke-linecap="round"/>
-                            <path id="hormone-left-branch" d="M190 216 C158 200 144 178 126 164" stroke="#568641" stroke-width="8" fill="none" stroke-linecap="round"/>
-                            <path id="hormone-right-branch" d="M190 190 C223 177 238 157 253 143" stroke="#568641" stroke-width="8" fill="none" stroke-linecap="round"/>
-                            <path d="M190 153 C165 145 151 131 144 112" stroke="#568641" stroke-width="6" fill="none" stroke-linecap="round"/>
-                            <g id="hormone-leaves" fill="#78a84c" stroke="#4d7d3c" stroke-width="2">
-                                <ellipse cx="135" cy="163" rx="22" ry="11" transform="rotate(25 135 163)"/>
-                                <ellipse cx="248" cy="146" rx="23" ry="11" transform="rotate(-25 248 146)"/>
-                                <ellipse cx="153" cy="124" rx="20" ry="10" transform="rotate(45 153 124)"/>
-                                <ellipse cx="206" cy="224" rx="21" ry="10" transform="rotate(-25 206 224)"/>
-                            </g>
-                            <g id="hormone-buds" fill="#9bc35c" stroke="#507c37" stroke-width="2">
-                                <circle cx="123" cy="164" r="8"/><circle cx="258" cy="141" r="8"/><circle cx="147" cy="111" r="7"/><circle cx="211" cy="220" r="7"/>
-                            </g>
-                            <circle id="hormone-apex" cx="190" cy="101" r="10" fill="#9bc35c" stroke="#456d2c" stroke-width="3"/>
-                            <g id="hormone-flower" class="hidden" transform="translate(190 83)">
-                                <circle cy="-9" r="10" fill="#e89ab7"/><circle cx="9" cy="-3" r="10" fill="#e89ab7"/><circle cx="6" cy="7" r="10" fill="#e89ab7"/><circle cx="-6" cy="7" r="10" fill="#e89ab7"/><circle cx="-9" cy="-3" r="10" fill="#e89ab7"/><circle r="5" fill="#e8b747"/>
-                            </g>
-                            <g id="hormone-fruit" class="hidden" transform="translate(190 94)"><circle r="13" fill="#e2a944" stroke="#a8752c" stroke-width="3"/><path d="M0 -13 Q-4 -22 2 -27" stroke="#4f7e39" stroke-width="3" fill="none"/></g>
-                        </g>
-                        <g id="hormone-seed-scene" class="hidden">
-                            <ellipse cx="315" cy="272" rx="13" ry="8" transform="rotate(-20 315 272)" fill="#b38b54" stroke="#795b36" stroke-width="2"/>
-                            <g id="hormone-seed-sprout" transform="translate(315 266)">
-                                <path d="M0 0 Q-4 -20 2 -42" fill="none" stroke="#568641" stroke-width="4" stroke-linecap="round"/>
-                                <ellipse cx="-5" cy="-35" rx="9" ry="4" transform="rotate(25 -5 -35)" fill="#78a84c"/>
-                                <ellipse cx="8" cy="-43" rx="9" ry="4" transform="rotate(-25 8 -43)" fill="#78a84c"/>
-                            </g>
-                            <text x="315" y="300" text-anchor="middle" font-size="11" fill="#5c5649">種子示意</text>
-                        </g>
-                        <text x="190" y="341" text-anchor="middle" font-size="12" fill="#5c5649">根系　｜　側芽　｜　頂芽與花果</text>
+            </div>
+            <div class="hormone-display bg-white rounded-2xl p-3 sm:p-5 shadow-sm border border-[#e2ddd0]">
+                <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+                    <div><h3 class="text-lg sm:text-xl font-bold text-[#233d28]">植株反應展示</h3><p id="hormone-context-label" class="text-sm text-[#666155]">一般營養生長</p></div>
+                    <span id="hormone-signal-label" class="px-3 py-1.5 rounded-lg bg-[#e8f5e9] border border-[#cde0cb] text-xs font-bold text-[#2e7d32]">依訊號整合更新</span>
+                </div>
+                <div class="hormone-scene-frame">
+                    <svg id="hormone-plant-scene" viewBox="0 0 760 560" role="img" aria-label="植株節間、側芽、葉片、果實、根系及氣孔隨激素訊號變化的示意圖">
+                        <defs>
+                            <linearGradient id="scene-sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f6fbf2"/><stop offset="1" stop-color="#e5f0dd"/></linearGradient>
+                            <linearGradient id="scene-soil" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e4d3b8"/><stop offset="1" stop-color="#c9ab83"/></linearGradient>
+                        </defs>
+                        <rect width="760" height="560" fill="url(#scene-sky)"/>
+                        <path d="M0 455 Q150 446 310 455 T760 455 V560 H0Z" fill="url(#scene-soil)"/>
+                        <text x="20" y="32" font-size="17" font-weight="700" fill="#40583d">形態與生理示意</text>
+                        <g id="hormone-scene-plant"></g>
+                        <g id="hormone-scene-stoma"></g>
+                        <text x="637" y="341" text-anchor="middle" font-size="14" fill="#566351">葉片氣孔放大示意</text>
+                        <text x="637" y="366" text-anchor="middle" font-size="13" fill="#566351">隨 ABA 訊號調整開口</text>
+                        <text x="637" y="515" text-anchor="middle" font-size="14" fill="#634d35">土壤與根系</text>
                     </svg>
                 </div>
-                <p id="hormone-model-summary" class="mt-3 min-h-[52px] p-3 rounded-xl bg-[#f4f7f4] border border-[#d5e2d5] text-xs text-[#243b24] leading-relaxed" aria-live="polite"></p>
-                <p id="hormone-context-note" class="mt-2 text-[10px] text-[#666155] leading-relaxed"></p>
+                <p id="dwarf-scene-note" class="hidden mt-2 rounded-lg border border-[#e4d5b6] bg-[#fff8e9] px-3 py-2 text-xs font-bold text-[#59451f]" aria-live="polite"></p>
+                <p class="mt-2 text-xs sm:text-sm text-[#566351]">調整滑桿，觀察節間、側芽、頂芽、葉色與姿態、果實及氣孔的變化。各部位以教學示意呈現。</p>
             </div>
+        </section>
 
-            <div class="xl:col-span-4 flex flex-col gap-3">
+        <section class="rounded-2xl bg-white p-4 shadow-sm border border-[#e2ddd0]" aria-label="植株反應解說">
+            <h3 class="text-sm font-bold text-[#233d28]">植株反應解說</h3>
+            <p id="hormone-model-summary" class="mt-3 p-3 rounded-xl bg-[#f4f7f4] border border-[#d5e2d5] text-sm text-[#243b24] leading-relaxed" aria-live="polite"></p>
+            <p id="hormone-context-note" class="mt-2 text-xs text-[#666155] leading-relaxed"></p>
+        </section>
+
+        <section class="rounded-2xl bg-white p-4 shadow-sm border border-[#e2ddd0]">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div><h3 class="text-sm font-bold text-[#233d28]">六種植物激素</h3><p class="mt-1 text-[11px] text-[#666155]">五大傳統激素與油菜素內酯皆可點選。載入教學情境後，再拖動訊號滑桿觀察連動變化。</p></div>
+                <span class="text-[10px] text-[#777064]">選取按鍵會更新植株圖與作用解說</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" role="group" aria-label="選擇要探索的植物激素">
+                <button id="hormone-select-auxin" type="button" onclick="selectHormoneTeaching('auxin')" aria-pressed="true" class="hormone-choice active rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition">生長素<span class="block mt-1 text-[10px] font-normal">頂端優勢・根</span></button>
+                <button id="hormone-select-ga" type="button" onclick="selectHormoneTeaching('ga')" aria-pressed="false" class="hormone-choice rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition">吉貝素（激勃素／赤霉素）<span class="block mt-1 text-[10px] font-normal">伸長・萌發</span></button>
+                <button id="hormone-select-cytokinin" type="button" onclick="selectHormoneTeaching('cytokinin')" aria-pressed="false" class="hormone-choice rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition">細胞分裂素<span class="block mt-1 text-[10px] font-normal">分裂・側芽</span></button>
+                <button id="hormone-select-ethylene" type="button" onclick="selectHormoneTeaching('ethylene')" aria-pressed="false" class="hormone-choice rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition">乙烯<span class="block mt-1 text-[10px] font-normal">成熟・離層</span></button>
+                <button id="hormone-select-aba" type="button" onclick="selectHormoneTeaching('aba')" aria-pressed="false" class="hormone-choice rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition">離層酸（ABA）<span class="block mt-1 text-[10px] font-normal">休眠・逆境</span></button>
+                <button id="hormone-select-br" type="button" onclick="selectHormoneTeaching('br')" aria-pressed="false" class="hormone-choice rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition">油菜素內酯（蕓苔素內酯；BR）<span class="block mt-1 text-[10px] font-normal">伸長・分化</span></button>
+            </div>
+            <p class="mt-2 text-[10px] text-[#777064]">名稱註：此處依先前需求將「花粉素」視為油菜素內酯／蕓苔素內酯的指稱提示；「花粉素」不是此激素的標準名稱。</p>
+            <p id="hormone-selected-explanation" class="mt-3 rounded-xl border border-[#d5e2d5] bg-[#f4f7f4] p-3 text-xs leading-relaxed text-[#294629]" aria-live="polite"></p>
+        </section>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
                 <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#e2ddd0]">
                     <h3 class="text-sm font-bold text-[#233d28] mb-1">結果指標</h3>
                     <p class="text-[10px] text-[#666155] mb-3">指標是模型內的相對反應，不是產量或田間預測。</p>
@@ -555,6 +591,16 @@
                     <p class="mt-2 text-[10px] text-[#777064] leading-relaxed">同一組激素在不同組織、發育階段與環境下可能呈現不同關係；這裡只呈現常見教學例子。</p>
                 </div>
             </div>
+
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-3" aria-label="植物激素與生長調節劑概念">
+            <article class="rounded-2xl border border-[#cde0cb] bg-[#eef4ed] p-4 text-xs leading-relaxed text-[#294629]">
+                <h3 class="font-bold text-sm mb-1">什麼是植物激素／植物荷爾蒙？</h3>
+                <p>植物體內產生、在低濃度下調節生長與發育的訊號分子。作用會依組織、發育階段及環境而改變，並由多條訊號共同調節。</p>
+            </article>
+            <article class="rounded-2xl border border-[#ead9b9] bg-[#fff8e9] p-4 text-xs leading-relaxed text-[#59451f]">
+                <h3 class="font-bold text-sm mb-1">植物生長調節劑是怎麼一回事？</h3>
+                <p>這是人為施用以調節植物生長的物質，可包含天然激素、合成類似物或抑制劑。因此「內生植物激素」與「外施生長調節劑」描述的是不同面向：外施天然激素也可作為生長調節劑。</p>
+            </article>
         </section>
 
         <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-[#e2ddd0]">
@@ -1031,6 +1077,7 @@
         </div>
     </div>
 
+    <script src="hormone-scene.js"></script>
     <script>
         /**
          * 植物整枝修剪互動模擬器核心邏輯
@@ -1211,6 +1258,8 @@
         let shareSubmissionInProgress = false;
         let studentPhotoPreviewUrl = '';
         let studentQrUrl = '';
+        let dwarfTreatmentEnabled = false;
+        let dwarfSignal = 0;
 
         // 矮牽牛授粉教學流程，與整枝成果資料分開保存於目前頁面狀態。
         let activeFeature = 'pruning';
@@ -1285,7 +1334,7 @@
             return Number.isFinite(number) ? Math.max(0, Math.min(100, number)) : 0;
         }
 
-        function calculateHormoneModel(rawValues, context = 'growth') {
+        function calculateHormoneModel(rawValues, context = 'growth', treatment = 0) {
             const values = Object.fromEntries(Object.entries(HORMONE_SLIDERS).map(([key]) => [key, clampHormoneSignal(rawValues[key])]));
             const selectedContext = HORMONE_SCENARIO_PRESETS[context] ? context : 'growth';
             const tipSignal = selectedContext === 'pruning' ? 0.2 : 1;
@@ -1293,15 +1342,20 @@
             const ripeningContext = selectedContext === 'ripening' ? 20 : 0;
             const dormancyContext = selectedContext === 'dormancy' ? 16 : 0;
             const bounded = value => Math.round(Math.max(0, Math.min(100, value)));
+            const retardant = bounded(clampHormoneSignal(treatment));
+            const effectiveGa = bounded(values.ga * (1 - retardant * 0.0085));
+            const injury = bounded((retardant - 60) * 2.5);
+            const branchResponse = Math.min(12, retardant * 0.3) * (1 - injury / 100);
 
             return {
-                elongation: bounded(18 + values.ga * 0.33 + values.br * 0.21 + values.auxin * 0.14 + values.cytokinin * 0.1 - values.aba * 0.16 - values.ethylene * 0.1),
+                retardant, effectiveGa, injury, branchResponse,
+                elongation: bounded(18 + effectiveGa * 0.33 + values.br * 0.21 + values.auxin * 0.14 + values.cytokinin * 0.1 - values.aba * 0.16 - values.ethylene * 0.1 - retardant * 0.08 - injury * 0.28),
                 apical: bounded(7 + values.auxin * 0.62 * tipSignal - values.cytokinin * 0.2),
-                buds: bounded(22 + values.cytokinin * 0.52 + (selectedContext === 'pruning' ? 22 : 0) - values.auxin * 0.35 * tipSignal),
-                roots: bounded(18 + values.auxin * 0.38 + values.br * 0.18 + values.aba * (selectedContext === 'drought' ? 0.18 : 0.04) - values.ga * 0.1 - values.ethylene * 0.09),
-                fruit: bounded(10 + values.ga * 0.22 + values.cytokinin * 0.15 + values.br * 0.1 + values.ethylene * 0.2 + ripeningContext * (0.5 + values.ethylene / 200) - values.aba * 0.08),
-                stress: bounded(10 + values.aba * 0.55 + stressContext - values.ga * 0.2 - values.cytokinin * 0.08),
-                germination: bounded(40 + values.ga * 0.6 - values.aba * 0.55),
+                buds: bounded(22 + values.cytokinin * 0.52 + (selectedContext === 'pruning' ? 22 : 0) - values.auxin * 0.35 * tipSignal + branchResponse - injury * 0.45),
+                roots: bounded(18 + values.auxin * 0.38 + values.br * 0.18 + values.aba * (selectedContext === 'drought' ? 0.18 : 0.04) - effectiveGa * 0.1 - values.ethylene * 0.09 - injury * 0.23),
+                fruit: bounded(10 + effectiveGa * 0.22 + values.cytokinin * 0.15 + values.br * 0.1 + values.ethylene * 0.2 + ripeningContext * (0.5 + values.ethylene / 200) - values.aba * 0.08 - injury * 0.2),
+                stress: bounded(10 + values.aba * 0.55 + stressContext - effectiveGa * 0.2 - values.cytokinin * 0.08 + injury * 0.55),
+                germination: bounded(40 + effectiveGa * 0.6 - values.aba * 0.55),
                 senescence: bounded(5 + values.ethylene * 0.5 + values.aba * 0.2 + ripeningContext * 0.4 + dormancyContext * 0.2 - values.cytokinin * 0.12)
             };
         }
@@ -1361,7 +1415,7 @@
                 return [key, value];
             }));
             const context = document.getElementById('hormone-context').value;
-            const model = calculateHormoneModel(values, context);
+            const model = calculateHormoneModel(values, context, dwarfSignal);
             const outputMap = {
                 elongation: model.elongation,
                 apical: model.apical,
@@ -1388,19 +1442,7 @@
             document.getElementById('hormone-context-note').textContent = notes[context] || notes.growth;
             document.getElementById('hormone-model-summary').textContent = `在「${HORMONE_CONTEXT_LABELS[context]}」情境中，模型呈現莖伸長${hormoneSignalWord(model.elongation)}、頂端優勢${hormoneSignalWord(model.apical)}、側芽活化${hormoneSignalWord(model.buds)}；休眠／逆境訊號${hormoneSignalWord(model.stress)}，衰老／落葉傾向${hormoneSignalWord(model.senescence)}。這些是相對趨勢，需與物種、組織和環境一起解讀。`;
 
-            const shootScale = 0.82 + model.elongation * 0.0042;
-            document.getElementById('hormone-shoot').setAttribute('transform', `translate(0 ${270 * (1 - shootScale)}) scale(1 ${shootScale})`);
-            document.getElementById('hormone-roots').style.opacity = String(0.25 + model.roots / 135);
-            document.getElementById('hormone-buds').style.opacity = String(0.28 + model.buds / 135);
-            document.getElementById('hormone-leaves').style.opacity = String(Math.max(0.28, 1 - model.senescence / 135));
-            document.getElementById('hormone-leaves').style.fill = model.senescence >= 67 ? '#b59a4d' : '#78a84c';
-            document.getElementById('hormone-apex').setAttribute('r', String(6 + model.apical / 20));
-            const flowerVisible = context !== 'ripening' && model.fruit >= 56;
-            const fruitVisible = context === 'ripening' && model.fruit >= 44;
-            document.getElementById('hormone-flower').classList.toggle('hidden', !flowerVisible);
-            document.getElementById('hormone-fruit').classList.toggle('hidden', !fruitVisible);
-            document.getElementById('hormone-seed-scene').classList.toggle('hidden', context !== 'dormancy');
-            document.getElementById('hormone-seed-sprout').setAttribute('transform', `translate(315 266) scale(1 ${0.15 + model.germination / 115})`);
+            updateHormoneScene(values, model, context);
             document.getElementById('hormone-signal-label').textContent = context === 'pruning' ? '頂芽訊號已減弱' : context === 'drought' ? '逆境訊號情境' : context === 'ripening' ? '成熟／離層情境' : context === 'dormancy' ? '休眠／萌發情境' : '依訊號整合更新';
             renderHormoneRelationships(values, context);
         }
@@ -1453,7 +1495,6 @@
                 br: { br: 78 }
             };
             setHormonePreset(teaching.context, demoValues[key]);
-            if (key === 'br') document.getElementById('hormone-br-details').open = true;
             document.getElementById('hormone-selected-explanation').textContent = teaching.note;
             for (const [buttonKey, buttonTeaching] of Object.entries(HORMONE_TEACHING_PRESETS)) {
                 const button = document.getElementById(`hormone-select-${buttonKey}`);
@@ -1490,7 +1531,48 @@
             }
         }
 
+        function updateDwarfControls() {
+            const toggle = document.getElementById('dwarf-toggle');
+            toggle.setAttribute('aria-expanded', String(dwarfTreatmentEnabled));
+            toggle.textContent = dwarfTreatmentEnabled ? '關閉矮化劑示範' : '施用矮化劑';
+            document.getElementById('dwarf-controls').classList.toggle('hidden', !dwarfTreatmentEnabled);
+            document.getElementById('dwarf-signal').value = String(dwarfSignal);
+            document.getElementById('dwarf-readout').textContent = String(dwarfSignal);
+            for (const [id, value] of Object.entries({ none: 0, moderate: 45, excess: 90 })) {
+                document.getElementById(`dwarf-preset-${id}`).setAttribute('aria-pressed', String(dwarfSignal === value));
+            }
+            const note = dwarfSignal === 0
+                ? '未施用示意，植株依目前內生激素訊號生長。'
+                : dwarfSignal <= 60
+                    ? '適量示意下，節間可能縮短，側芽可能較明顯，株型較緊湊。分枝反應依物種與情境而異。'
+                    : '過量示意下，側芽與新生長可能受抑制，新葉可能黃化或受損。';
+            document.getElementById('dwarf-explanation').textContent = note;
+            const sceneNote = document.getElementById('dwarf-scene-note');
+            sceneNote.classList.toggle('hidden', !dwarfTreatmentEnabled);
+            sceneNote.textContent = note;
+        }
+
+        function setDwarfTreatment(value) {
+            dwarfTreatmentEnabled = true;
+            dwarfSignal = Math.round(clampHormoneSignal(value));
+            updateDwarfControls();
+            updateHormoneModel();
+        }
+
+        function toggleDwarfTreatment() {
+            if (dwarfTreatmentEnabled) resetDwarfTreatment();
+            else setDwarfTreatment(45);
+        }
+
+        function resetDwarfTreatment(shouldUpdate = true) {
+            dwarfTreatmentEnabled = false;
+            dwarfSignal = 0;
+            updateDwarfControls();
+            if (shouldUpdate) updateHormoneModel();
+        }
+
         function resetHormoneModel() {
+            resetDwarfTreatment(false);
             selectedHormonePair = '';
             document.getElementById('hormone-pair-explanation').textContent = '選擇一組配對，觀察兩條訊號如何共同影響植株。';
             selectHormoneTeaching('auxin');
@@ -1504,6 +1586,8 @@
                 });
             }
             document.getElementById('hormone-context').addEventListener('change', event => loadHormoneScenarioPreset(event.target.value));
+            document.getElementById('dwarf-signal').addEventListener('input', event => setDwarfTreatment(event.target.value));
+            updateDwarfControls();
             selectHormoneTeaching('auxin');
         }
 
