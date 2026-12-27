@@ -1,6 +1,18 @@
 // Published catalog. Edit or replace this file to share updates.
 window.ACADEMY_LIBRARY = [
   {
+    "subject": "園藝概論",
+    "chapter": "第 5 章",
+    "title": "花卉學第5章｜栽培介質與植物營養（ch_5.5）",
+    "url": "https://canva.link/47c7cxh558hm9eo"
+  },
+  {
+    "subject": "園藝概論",
+    "chapter": "第 6 章",
+    "title": "栽培管理技術（原檔名 Ch5 植物保護）",
+    "url": "https://canva.link/76bp86xlcwd1qvr"
+  },
+  {
     "subject": "生物",
     "chapter": "第 4–6 章",
     "title": "生命科學4-5、6",
