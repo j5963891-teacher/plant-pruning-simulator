@@ -26,6 +26,8 @@
   } catch {}
   const horticulture=window.ACADEMY_PRACTICE?.find(r=>r.url==='https://j5963891-teacher.github.io/plant-pruning-simulator/horticulture-training.html');
   try {
+    const prior=horticulture && rows.find(r=>r.url===horticulture.url && r.title==='園藝學科複習平台');
+    if(prior){prior.title=horticulture.title;localStorage.setItem(key,JSON.stringify(rows))}
     if(horticulture && !localStorage.getItem('academy-horticulture-added')){
       if(!rows.some(r=>r.url===horticulture.url)) rows.unshift(horticulture);
       localStorage.setItem(key,JSON.stringify(rows));
