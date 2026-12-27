@@ -119,7 +119,7 @@
         @keyframes pollen-path-dash { to { stroke-dashoffset: -28; } }
         @media (prefers-reduced-motion: reduce) { #pollen-transfer-path { animation: none; } }
     </style>
-<style>body>header{border-bottom:3px solid #bf9947;background:#153928!important}header h1{font-family:serif}</style><link rel="stylesheet" href="garden.css?v=3"><script>if(location.protocol==='file:')document.documentElement.classList.add('local-preview')</script><link rel="icon" href="crest.svg"><link rel="stylesheet" href="motion.css"></head>
+<style>body>header{border-bottom:3px solid #bf9947;background:#153928!important}header h1{font-family:serif}</style><link rel="stylesheet" href="garden.css?v=32"><script>if(location.protocol==='file:')document.documentElement.classList.add('local-preview')</script><link rel="icon" href="crest.svg"><link rel="stylesheet" href="motion.css"></head>
 <body class="min-h-screen flex flex-col">
 
     <!-- 頂部導覽與模式選擇區 -->
@@ -141,8 +141,17 @@
                 </div>
             </div>
 
-            <!-- 右側控制列：模式切換 + 分享/教師牆 -->
-            <div class="flex flex-wrap items-center gap-2.5">
+            <details class="garden-menu">
+ <summary>選單</summary>
+ <nav><a href="index.html">學院首頁</a><a href="library.html">線上教材庫</a><a href="practice.html">修煉空間</a><a href="https://www.instagram.com/hortiparty/" target="_blank" rel="noopener">Instagram ↗</a></nav>
+</details>
+<script>
+ const gardenMenu=document.querySelector('.garden-menu');
+ document.addEventListener('click',e=>{if(!gardenMenu.contains(e.target))gardenMenu.open=false});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&gardenMenu.open){gardenMenu.open=false;gardenMenu.querySelector('summary').focus()}});
+</script>
+<!-- 右側控制列：模式切換 + 分享/教師牆 -->
+            <div class="garden-bar flex flex-wrap items-center gap-2.5">
                 <div id="feature-module-nav" class="flex flex-wrap rounded-lg bg-[#122115] p-0.5 border border-[#34543a]" role="group" aria-label="植物教學模組">
                     <button id="tab-pruning" onclick="switchFeature('pruning')" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all bg-[#4a7c44] text-white shadow" aria-pressed="true">🌳 整枝修剪</button>
                     <button id="tab-pollination" onclick="switchFeature('pollination')" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all text-[#a3c2a8] hover:text-white" aria-pressed="false">🌸 矮牽牛授粉</button>
@@ -192,7 +201,7 @@
 <nav class="garden-jump"><a href="#tool-heading">選擇工具</a><a href="#plantCanvas">前往植株 ↓</a></nav>
 
         <!-- 左側工具箱與修剪手法 (3欄) -->
-        <section class="lg:col-span-3 flex flex-col gap-3">
+        <section class="pruning-kit lg:col-span-3 flex flex-col gap-3">
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#e2ddd0]">
                 <h2 class="text-sm font-bold text-[#2c352d] uppercase tracking-wider mb-3 flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-[#4a7c44]"></span>
@@ -201,7 +210,7 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2.5">
                     <!-- 工具 1：剪定鋏 (短截) -->
-                    <button id="tool-heading" onclick="selectTool('heading')" class="tool-btn active flex items-start gap-3 p-3 rounded-xl border border-[#dcd6c8] bg-[#faf8f5] hover:bg-[#f0ede6] transition-all text-left">
+                    <button id="tool-heading" aria-pressed="true" onclick="selectTool('heading')" class="tool-btn active flex items-start gap-3 p-3 rounded-xl border border-[#dcd6c8] bg-[#faf8f5] hover:bg-[#f0ede6] transition-all text-left">
                         <div class="p-2 rounded-lg bg-[#e8f5e9] text-[#2e7d32] shrink-0">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"></path>
@@ -211,10 +220,10 @@
                             <div class="font-bold text-sm">剪定鋏（短截）</div>
                             <div class="text-xs opacity-80 mt-0.5 leading-relaxed">剪除枝條先端。打破頂芽優勢，促使剪口下方側芽萌發新枝。</div>
                         </div>
-                    </button>
+                    <span class="short-label">短截</span></button>
 
                     <!-- 工具 2：疏枝剪/鋸子 (疏刪) -->
-                    <button id="tool-thinning" onclick="selectTool('thinning')" class="tool-btn flex items-start gap-3 p-3 rounded-xl border border-[#dcd6c8] bg-[#faf8f5] hover:bg-[#f0ede6] transition-all text-left">
+                    <button id="tool-thinning" aria-pressed="false" onclick="selectTool('thinning')" class="tool-btn flex items-start gap-3 p-3 rounded-xl border border-[#dcd6c8] bg-[#faf8f5] hover:bg-[#f0ede6] transition-all text-left">
                         <div class="p-2 rounded-lg bg-[#fff3e0] text-[#ef6c00] shrink-0">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
@@ -224,10 +233,10 @@
                             <div class="font-bold text-sm">疏枝剪 / 鋸子（疏刪）</div>
                             <div class="text-xs opacity-80 mt-0.5 leading-relaxed">從基部徹底移除整根枝條（弱枝、內向枝或開心形中央主幹），提升透光通風。</div>
                         </div>
-                    </button>
+                    <span class="short-label">疏刪</span></button>
 
                     <!-- 工具 3：誘引與角度調整器 -->
-                    <button id="tool-bending" onclick="selectTool('bending')" class="tool-btn flex items-start gap-3 p-3 rounded-xl border border-[#dcd6c8] bg-[#faf8f5] hover:bg-[#f0ede6] transition-all text-left">
+                    <button id="tool-bending" aria-pressed="false" onclick="selectTool('bending')" class="tool-btn flex items-start gap-3 p-3 rounded-xl border border-[#dcd6c8] bg-[#faf8f5] hover:bg-[#f0ede6] transition-all text-left">
                         <div class="p-2 rounded-lg bg-[#e3f2fd] text-[#1565c0] shrink-0">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
@@ -237,10 +246,10 @@
                             <div class="font-bold text-sm">誘引與角度調整器</div>
                             <div class="text-xs opacity-80 mt-0.5 leading-relaxed">按住枝條左右拖曳，調整分枝角度（如 45°、30°）或水平牽引上架。</div>
                         </div>
-                    </button>
+                    <span class="short-label">誘引</span></button>
                 </div>
 
-                <!-- 輔助操作按鈕：復原與重置 -->
+                <p id="tool-hint" role="status">點選枝條，剪去末端，促進側芽萌發。</p>
                 <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-[#ebe6da]">
                     <button onclick="undoAction()" id="btn-undo" disabled class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#f2efe9] hover:bg-[#e5e0d5] text-[#4a463d] text-xs font-semibold transition disabled:opacity-40">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg>
@@ -2173,6 +2182,13 @@
 
         function selectTool(tool) {
             currentTool = tool;
+            const tips = {
+                heading:'點選枝條，剪去末端，促進側芽萌發。',
+                thinning:'點選要移除的枝條，從基部整枝剪除。',
+                bending:'按住枝條左右拖曳，調整生長角度。'
+            };
+            document.getElementById('tool-hint').textContent=tips[tool];
+            document.querySelectorAll('.tool-btn').forEach(b=>b.setAttribute('aria-pressed',String(b.id==='tool-'+tool)));
             document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
             document.getElementById(`tool-${tool}`).classList.add('active');
 
