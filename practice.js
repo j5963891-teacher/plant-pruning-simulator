@@ -16,6 +16,14 @@
       localStorage.setItem('academy-arena-added','1');
     }
   } catch {}
+  const raid=window.ACADEMY_PRACTICE?.find(r=>r.url.endsWith('/raid'));
+  try {
+    if(raid && !localStorage.getItem('academy-raid-added')){
+      if(!rows.some(r=>r.url===raid.url)) rows.unshift(raid);
+      localStorage.setItem(key,JSON.stringify(rows));
+      localStorage.setItem('academy-raid-added','1');
+    }
+  } catch {}
   const gardenCert=window.ACADEMY_PRACTICE?.find(r=>r.url==='https://techcerti.bookmarks.tw/exams/garden');
   try {
     if(gardenCert && !localStorage.getItem('academy-garden-cert-added')){
